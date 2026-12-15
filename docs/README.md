@@ -17,9 +17,9 @@
 
 아래 문서는 목표 설계와 구분하며 v0.0.1 개발 프리뷰의 소스 및 CI 결과를 기준으로 한다.
 
-| 서비스 | 구현 구조·권한·시험 | API·설정 |
-|---|---|---|
-| Ryuzaki | [구현 문서](ryuzaki/README.md) | [API](ryuzaki/API.md) |
-| Light | [구현 문서](light/README.md) | [API](light/API.md) |
+| 서비스 | 구현 구조·권한·시험 | API·설정 | 기능 및 구조 다이어그램 |
+|---|---|---|---|
+| Ryuzaki | [구현 문서](ryuzaki/README.md) | [API](ryuzaki/API.md) | [DIAGRAMS](ryuzaki/DIAGRAMS.md) |
+| Light | [구현 문서](light/README.md) | [API](light/API.md) | [DIAGRAMS](light/DIAGRAMS.md) |
 
 [전체 구현 현황](IMPLEMENTATION.md). 위 설계 문서의 미수행 표시는 설계 작성 당시 기준이며, 이후 실제 시험 결과는 구현 문서를 참고한다.

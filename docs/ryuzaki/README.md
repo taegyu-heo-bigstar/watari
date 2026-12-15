@@ -99,3 +99,5 @@ Runtime 읽기 토큰, Light 보고 토큰, Ryuzaki 관리자 토큰은 목적�
 서비스별 정상 기준선, 시계열과 다종 읽기 도구, 보고 중복/재전송 관리, 지속 가능한 조사 이력, 실제 LLM 및 탐지 정확도 평가, 개인정보 최소 전송 검증. 사용자 승인 없는 집행 권한은 부여하지 않는다.
 
 [API 및 환경변수](API.md) · [Light 문서](../light/README.md) · [전체 구현 현황](../IMPLEMENTATION.md)
+
+[기능 및 구조 다이어그램](DIAGRAMS.md)

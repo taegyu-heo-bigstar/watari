@@ -128,3 +128,5 @@ scope, claim, result, payload는 JSON 문자열. 시간 필드는 Unix epoch 초
 사용자 정의 정책·버전, 사건 종결 및 검증된 복구, 지속적인 상태 대조 및 명령 결과 재조정, 관리자 인증/승인 UI, 의존 서비스 영향 범위 관리, 실제 서비스 그룹 단위 보안 대응. 자동 처단은 별도 정책·검증·사용자 승인 범위를 정의하기 전까지 구현하지 않는다.
 
 [API 및 설정](API.md) · [Ryuzaki 문서](../ryuzaki/README.md) · [전체 구현 현황](../IMPLEMENTATION.md)
+
+[기능 및 구조 다이어그램](DIAGRAMS.md)
