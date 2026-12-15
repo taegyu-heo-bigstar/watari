@@ -4,13 +4,8 @@ from uuid import uuid4
 from typing import Literal
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
-from watari_common.common import DB, authorize, canonical, digest, ident, now, sign, redact
-
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS incidents(id TEXT PRIMARY KEY,target_id TEXT NOT NULL,docker_id TEXT NOT NULL,state TEXT NOT NULL,opened_at INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS threats(event_id TEXT PRIMARY KEY,incident_id TEXT NOT NULL REFERENCES incidents(id),source TEXT NOT NULL,fingerprint TEXT NOT NULL,payload TEXT NOT NULL,received_at INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS actions(action_id TEXT PRIMARY KEY,incident_id TEXT NOT NULL REFERENCES incidents(id),command_id TEXT UNIQUE NOT NULL,operation TEXT NOT NULL,scope TEXT NOT NULL,approval TEXT NOT NULL,claim TEXT,result TEXT,created_at INTEGER NOT NULL);
-"""
+from light.storage import initialize
+from watari_common.common import authorize, canonical, digest, ident, now, sign, redact
 
 class Report(BaseModel):
     model_config=ConfigDict(extra="forbid")
@@ -26,18 +21,20 @@ class Proposal(BaseModel):
     operation:Literal["quarantine","disconnect","release"]
     networks:list[str]=Field(default_factory=list,max_length=8)
     recovery_reason:str|None=Field(default=None,max_length=1024)
+    reason:str|None=Field(default=None,min_length=1,max_length=1024)
+    cause_of_death:str|None=Field(default=None,min_length=1,max_length=64)
 
 def create_app(path,runtime,tokens,signing_key):
     if len(set(tokens.values()))!=len(tokens):
         raise ValueError("Light role tokens must differ")
     app=FastAPI(title="Light",version="0.0.1")
-    db=DB(path,SCHEMA)
+    db=initialize(path)
     lock=threading.RLock()
     def admin(req):
         authorize(req,tokens,("admin",))
 
     def action(aid):
-        row=db.one("SELECT * FROM actions WHERE action_id=?",(ident(aid),))
+        row=db.one("SELECT * FROM death_note WHERE entry_id=?",(ident(aid),))
         if not row:
             raise HTTPException(404,"action not found")
         return row
@@ -46,7 +43,8 @@ def create_app(path,runtime,tokens,signing_key):
     def health():
         return {"status":"ok"}
 
-    @app.post("/threats")
+    @app.post("/reports")
+    @app.post("/threats",deprecated=True)
     def report(body:Report,request:Request):
         role=authorize(request,tokens,("ryuzaki_rule","ryuzaki_agent"))
         b=body.model_dump()
@@ -58,36 +56,40 @@ def create_app(path,runtime,tokens,signing_key):
         b["evidence"]=redact(b["evidence"])
         b["uncertainty"]=redact(b["uncertainty"])
         with lock,db.tx() as c:
-            existing=c.execute("SELECT * FROM threats WHERE event_id=?",(b["event_id"],)).fetchone()
+            existing=c.execute("SELECT * FROM reports WHERE report_id=?",(b["event_id"],)).fetchone()
             if existing:
                 if existing["fingerprint"]!=fp:
                     raise HTTPException(409,"report id conflict")
-                return {"incident_id":existing["incident_id"]}
-            old=c.execute("SELECT id FROM incidents WHERE target_id=? AND docker_id=? AND state!='CLOSED'",(b["target_id"],b["docker_id"])).fetchone()
+                return {"case_id":existing["case_id"],"incident_id":existing["case_id"]}
+            old=c.execute("SELECT case_id FROM cases WHERE target_id=? AND docker_id=? AND state!='CLOSED'",(b["target_id"],b["docker_id"])).fetchone()
             iid=old[0] if old else uuid4().hex
             if not old:
-                c.execute("INSERT INTO incidents VALUES(?,?,?,'OPEN',?)",(iid,b["target_id"],b["docker_id"],now()))
-            c.execute("INSERT INTO threats VALUES(?,?,?,?,?,?)",(b["event_id"],iid,role,fp,canonical(b),now()))
-        return {"incident_id":iid}
+                c.execute("INSERT INTO cases VALUES(?,?,?,'OPEN',?)",(iid,b["target_id"],b["docker_id"],now()))
+            c.execute("INSERT INTO reports VALUES(?,?,?,?,?,?)",(b["event_id"],iid,role,fp,canonical(b),now()))
+        return {"case_id":iid,"incident_id":iid}
 
-    @app.get("/incidents")
+    @app.get("/cases")
+    @app.get("/incidents",deprecated=True)
     def incidents(request:Request):
         admin(request)
-        return db.all("SELECT * FROM incidents ORDER BY opened_at DESC")
+        return db.all("SELECT *,case_id AS id FROM cases ORDER BY opened_at DESC")
 
-    @app.get("/incidents/{iid}")
+    @app.get("/cases/{iid}")
+    @app.get("/incidents/{iid}",deprecated=True)
     def incident(iid:str,request:Request):
         admin(request)
-        row=db.one("SELECT * FROM incidents WHERE id=?",(ident(iid),))
+        row=db.one("SELECT *,case_id AS id FROM cases WHERE case_id=?",(ident(iid),))
         if not row:
             raise HTTPException(404,"incident not found")
-        return {"incident":row,"reports":db.all("SELECT * FROM threats WHERE incident_id=?",(iid,)),
-                "actions":db.all("SELECT action_id,operation,approval,result FROM actions WHERE incident_id=?",(iid,))}
+        entries=db.all("SELECT entry_id,entry_id AS action_id,operation,approval,result,cause_of_death,death_at FROM death_note WHERE case_id=?",(iid,))
+        return {"case":row,"incident":row,"reports":db.all("SELECT *,report_id AS event_id,case_id AS incident_id FROM reports WHERE case_id=?",(iid,)),
+                "death_note":entries,"actions":entries}
 
-    @app.post("/incidents/{iid}/actions")
+    @app.post("/cases/{iid}/death-note")
+    @app.post("/incidents/{iid}/actions",deprecated=True)
     def propose(iid:str,body:Proposal,request:Request):
         admin(request)
-        row=db.one("SELECT * FROM incidents WHERE id=?",(ident(iid),))
+        row=db.one("SELECT *,case_id AS id FROM cases WHERE case_id=?",(ident(iid),))
         if not row:
             raise HTTPException(404,"incident not found")
         target=runtime.call("GET","/instances/"+row["target_id"])
@@ -111,15 +113,22 @@ def create_app(path,runtime,tokens,signing_key):
                 cfg=json.loads(con[field]) if con.get(field) else {}
                 if row["target_id"] in (cfg.get("ringo_id"),cfg.get("eyes_id")):
                     affected.append(con["misa_id"])
-        scope={**body.model_dump(),"target_id":row["target_id"],"docker_id":row["docker_id"],
+        if body.operation=="release" and body.cause_of_death is not None:
+            raise HTTPException(422,"release does not have a cause of death")
+        cause=None if body.operation=="release" else (body.cause_of_death or "heart_attack")
+        reason=redact(body.reason or body.recovery_reason or "not_specified")
+        scope={**body.model_dump(exclude={"cause_of_death","reason"}),"target_id":row["target_id"],"docker_id":row["docker_id"],
                "registry_version":target["version"],"affected":sorted(set(affected))}
         aid,cid=uuid4().hex,uuid4().hex
         with db.tx() as c:
-            c.execute("INSERT INTO actions VALUES(?,?,?,?,?,'PENDING',NULL,NULL,?)",
-                      (aid,iid,cid,body.operation,canonical(scope),now()))
-        return {"action_id":aid,"scope":scope,"approval":"PENDING"}
+            c.execute("""INSERT INTO death_note(entry_id,case_id,command_id,written_by,victim_id,victim_docker_id,
+                      operation,reason,cause_of_death,scope,approval,written_at)
+                      VALUES(?,?,?,?,?,?,?,?,?, ?,'PENDING',?)""",
+                      (aid,iid,cid,"light-admin",row["target_id"],row["docker_id"],body.operation,reason,cause,canonical(scope),now()))
+        return {"entry_id":aid,"action_id":aid,"scope":scope,"approval":"PENDING","reason":reason,"cause_of_death":cause}
 
-    @app.post("/actions/{aid}/approve")
+    @app.post("/death-note/{aid}/approve")
+    @app.post("/actions/{aid}/approve",deprecated=True)
     def approve(aid:str,body:dict,request:Request):
         admin(request)
         if body.get("confirm") is not True:
@@ -136,18 +145,20 @@ def create_app(path,runtime,tokens,signing_key):
                    "approver":"light-admin","approved_at":t,"expires_at":t+300,"affected":scope["affected"]}
             claim["signature"]=sign(claim,signing_key)
             with db.tx() as c:
-                c.execute("UPDATE actions SET approval='APPROVED',claim=? WHERE action_id=?",(canonical(claim),aid))
+                c.execute("UPDATE death_note SET approval='APPROVED',claim=?,approved_by=?,approved_at=? WHERE entry_id=?",(canonical(claim),"light-admin",t,aid))
             return {"action_id":aid,"approval":"APPROVED","expires_at":t+300}
 
-    @app.post("/actions/{aid}/reject")
+    @app.post("/death-note/{aid}/reject")
+    @app.post("/actions/{aid}/reject",deprecated=True)
     def reject(aid:str,request:Request):
         admin(request)
         with lock,db.tx() as c:
-            if c.execute("UPDATE actions SET approval='REJECTED' WHERE action_id=? AND approval='PENDING'",(ident(aid),)).rowcount!=1:
+            if c.execute("UPDATE death_note SET approval='REJECTED' WHERE entry_id=? AND approval='PENDING'",(ident(aid),)).rowcount!=1:
                 raise HTTPException(409,"not pending")
         return {"approval":"REJECTED"}
 
-    @app.post("/actions/{aid}/execute")
+    @app.post("/death-note/{aid}/execute")
+    @app.post("/actions/{aid}/execute",deprecated=True)
     def execute(aid:str,request:Request):
         admin(request)
         with lock:
@@ -166,17 +177,21 @@ def create_app(path,runtime,tokens,signing_key):
                 except HTTPException:
                     raise HTTPException(503,"execution unknown; check command status")
             with db.tx() as c:
-                c.execute("UPDATE actions SET result=? WHERE action_id=?",(canonical(result),aid))
+                observed=result.get("result") or {}
+                death_at=observed.get("death_at") if row["operation"]!="release" and result["status"]=="SUCCEEDED" and observed.get("status")=="exited" else None
+                c.execute("UPDATE death_note SET result=?,executed_at=COALESCE(executed_at,?),death_at=COALESCE(death_at,?) WHERE entry_id=?",
+                          (canonical(result),result.get("created_at"),death_at,aid))
                 if result["status"]=="SUCCEEDED":
-                    c.execute("UPDATE incidents SET state=? WHERE id=?",
-                              ("RECOVERY_REVIEW" if row["operation"]=="release" else "CONTAINED",row["incident_id"]))
+                    c.execute("UPDATE cases SET state=? WHERE case_id=?",
+                              ("RECOVERY_REVIEW" if row["operation"]=="release" else "CONTAINED",row["case_id"]))
             return result
 
-    @app.get("/actions/{aid}")
+    @app.get("/death-note/{aid}")
+    @app.get("/actions/{aid}",deprecated=True)
     def get_action(aid:str,request:Request):
         admin(request)
         row=action(aid)
         row.pop("claim")
-        return row
+        return {**row,"action_id":row["entry_id"],"incident_id":row["case_id"],"created_at":row["written_at"]}
 
     return app

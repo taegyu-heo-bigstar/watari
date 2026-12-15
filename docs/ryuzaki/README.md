@@ -80,7 +80,7 @@ Runtime 읽기 토큰, Light 보고 토큰, Ryuzaki 관리자 토큰은 목적�
 | 실제 로컬 모델 추론, 정상 기준선 기반 분석, 실제 공격 탐지 | 미검증 또는 미구현 |
 | 복수 관측 도구 선택, 사건 연계 장기 기억, Agent 지속 보고 큐 | 미구현 |
 
-근거: [test_agent.py](../../tests/test_agent.py), [test_integration.py](../../tests/test_integration.py), [compose_smoke.py](../../tests/compose_smoke.py), [CI 실행 49518549057](https://github.com/taegyu-heo-bigstar/watari/actions/runs/49518549057). CI 성공이 모든 SRS 요구사항 충족 또는 침입 탐지 정확도를 의미하지 않는다.
+근거: [test_agent.py](../../tests/test_agent.py), [test_integration.py](../../tests/test_integration.py), [compose_smoke.py](../../tests/compose_smoke.py), [CI 실행 49518549057](https://github.com/taegyu-heo-bigstar/watari/death-note/runs/49518549057). CI 성공이 모든 SRS 요구사항 충족 또는 침입 탐지 정확도를 의미하지 않는다.
 
 ## 7. 향후 보완 (미구현)
 

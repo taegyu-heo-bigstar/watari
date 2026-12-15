@@ -27,3 +27,5 @@
 [Rev. 3 변경 및 이전 안내](REV3.md)
 
 실행 계층의 고유명은 **Kira Task Force** (`kira-task-force`), 기술적 역할명은 Runtime Controller이다.
+
+- [Light Death Note 스키마·기록 정책·마이그레이션](light/DEATH_NOTE.md)

@@ -60,7 +60,7 @@ pending_reports(event_id PK, payload JSON TEXT, delivered INTEGER default 0). �
 
 ## 7. 요구사항 추적
 
-DR-001/002/009→Runtime instances/connections/commands; DR-003→Core models/eyes_models; DR-004→Core audit_logs 및 Runtime runtime_audit_logs; DR-005→analysis_events; DR-006/008→Light threat_events/incidents/policies; DR-007→Light security_actions 및 Runtime quarantines; DR-010→Ryuzaki pending_reports. AT-11/13/21~25에서 DB별 재시작·삭제·권한·일관성 확인. 원래 Rev.1 스키마와 호환 마이그레이션은 구현 데이터 존재 시 별도 검토(현재 문서 단계).
+DR-001/002/009→Runtime instances/connections/commands; DR-003→Core models/eyes_models; DR-004→Core audit_logs 및 Runtime runtime_audit_logs; DR-005→analysis_events; DR-006/008→Light threat_events/cases/policies; DR-007→Light security_actions 및 Runtime quarantines; DR-010→Ryuzaki pending_reports. AT-11/13/21~25에서 DB별 재시작·삭제·권한·일관성 확인. 원래 Rev.1 스키마와 호환 마이그레이션은 구현 데이터 존재 시 별도 검토(현재 문서 단계).
 
 ## 기술 근거
 
@@ -75,3 +75,7 @@ DR-001/002/009→Runtime instances/connections/commands; DR-003→Core models/ey
 ## Rev. 3 책임 변경
 
 Watari는 관리 계층(watari-core)과 권한 제한 실행 계층(kira-task-force)을 소유한다. Runtime Controller는 Kira Task Force의 기술적 역할명이다. Core는 운영 상태 조회·연결·데이터 관리를 유지하되 위협 탐지 및 보고 권한을 갖지 않는다. Ryuzaki가 RuleDetector(30초 대기 후 반복, 전체 등록 목록)와 Investigator(60초 대기 후 반복, 앞 20개)를 서로 다른 작업 루프에서 실행한다. 둘은 Runtime의 읽기 API와 별도 Light 보고 토큰을 사용하며, 규칙 큐는 ryuzaki.db에 저장된다. 출처는 ryuzaki_rule / ryuzaki_agent이며 기존 보고 이력의 core / ryuzaki는 변경하지 않는다. 전체 Ryuzaki 중단 시 두 탐지가 모두 중단되지만 Agent/LLM 장애가 규칙 루프를 직접 중단시키지 않는다. Light의 Core 독립 집행 및 Runtime 단독 Docker Socket은 유지한다. 기존 요구사항 ID는 추적성 보존을 위해 유지한다. 이 문서는 목표 설계이며 미구현 기능은 [구현 현황](IMPLEMENTATION.md) 참조.
+
+### Light 실제 스키마 v2 (구현 기준)
+
+설계 목표의 정책 테이블은 아직 미구현이다. 현재 실제 3개 테이블은 `cases`, `reports`, `death_note`이며 상세 ERD는 [Light ERD](light/DIAGRAMS.md) 및 [Death Note 명세](light/DEATH_NOTE.md)를 참조한다. 위 목표 ERD의 incidents/threat_events/security_actions는 각각 cases/reports/death_note에 대응한다.

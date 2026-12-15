@@ -85,7 +85,7 @@ default_planner는 별도 클래스가 아닌 Investigator의 정적 메서드�
 |---|---|
 | D01–D04 | [compose.yaml](../../compose.yaml), [main.py](../../ryuzaki/main.py), [service.py](../../ryuzaki/service.py), [common.py](../../watari_common/common.py) |
 | D05–D08 | [service.py](../../ryuzaki/service.py), [docker_adapter.py](../../runtime_controller/docker_adapter.py), [test_agent.py](../../tests/test_agent.py), [test_integration.py](../../tests/test_integration.py) |
-| 실행 및 시험 근거 | [CI 49518549057](https://github.com/taegyu-heo-bigstar/watari/actions/runs/49518549057) |
+| 실행 및 시험 근거 | [CI 49518549057](https://github.com/taegyu-heo-bigstar/watari/death-note/runs/49518549057) |
 
 실제 LLM, 공격 탐지 정확도, 장기 기억 및 복수 관측 도구는 미검증 또는 미구현이다. 다이어그램은 현재 코드 설명용이며 새로운 기능을 구현하거나 기존 SRS를 변경하지 않는다.
 

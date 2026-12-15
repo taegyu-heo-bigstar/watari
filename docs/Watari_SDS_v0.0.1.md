@@ -60,10 +60,10 @@ Kira Task Force는 Core 내부 라이브러리가 아닌 별도 프로세스·�
 | Runtime | POST /instances/{id}/{start,stop,restart}; PUT/DELETE /connections/{misa_id} | Core만 |
 | Runtime | GET /connections; GET /observations/{id}; GET /commands/{id}; GET /quarantines | 역할별 허용 대상/필드 |
 | Runtime | POST /security/quarantine; POST /security/disconnect; POST /security/release | Light만; 승인 증표 필수 |
-| Light | POST /threats | Ryuzaki Rule, Ryuzaki Agent |
-| Light | GET /incidents; GET /incidents/{id}; GET/POST /policies | 관리자 |
-| Light | POST /actions/{id}/approve; POST /actions/{id}/reject; POST /actions/{id}/execute | 직접 인증된 관리자; 서버 정책 검사 |
-| Light | GET /actions/{id}; POST /incidents/{id}/recovery-review | 관리자 |
+| Light | POST /reports | Ryuzaki Rule, Ryuzaki Agent |
+| Light | GET /cases; GET /cases/{id}; GET/POST /policies | 관리자 |
+| Light | POST /death-note/{id}/approve; POST /death-note/{id}/reject; POST /death-note/{id}/execute | 직접 인증된 관리자; 서버 정책 검사 |
+| Light | GET /death-note/{id}; POST /cases/{id}/recovery-review | 관리자 |
 | 각 서비스 | GET /health | 승인된 내부 주체 |
 
 Eyes: POST /infer, GET /health,/metrics,/models. 구체 경로/스키마는 Ringo·Misa 소스 확인 후 확정. 모든 변경 API는 ID/대상/요청자 및 결과를 추적한다. Light UI는 별도 세션/CSRF 및 인증 비밀을 갖는다. Core UI는 Light 권한을 위조하지 않고 Light 독립 승인 페이지로 이동할 수 있다.

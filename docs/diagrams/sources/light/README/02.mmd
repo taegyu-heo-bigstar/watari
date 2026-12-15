@@ -1,29 +1,38 @@
 erDiagram
-    INCIDENTS ||--o{ THREATS : contains
-    INCIDENTS ||--o{ ACTIONS : responds
-    INCIDENTS {
-        TEXT id PK
+    CASES ||--o{ REPORTS : contains
+    CASES ||--o{ DEATH_NOTE : records
+    CASES {
+        TEXT case_id PK
         TEXT target_id
         TEXT docker_id
         TEXT state
         INTEGER opened_at
     }
-    THREATS {
-        TEXT event_id PK
-        TEXT incident_id FK
+    REPORTS {
+        TEXT report_id PK
+        TEXT case_id FK
         TEXT source
         TEXT fingerprint
         TEXT payload
         INTEGER received_at
     }
-    ACTIONS {
-        TEXT action_id PK
-        TEXT incident_id FK
+    DEATH_NOTE {
+        TEXT entry_id PK
+        TEXT case_id FK
         TEXT command_id UK
+        TEXT written_by
+        TEXT approved_by
+        TEXT victim_id
+        TEXT victim_docker_id
         TEXT operation
+        TEXT reason
+        TEXT cause_of_death
         TEXT scope
         TEXT approval
         TEXT claim
         TEXT result
-        INTEGER created_at
+        INTEGER written_at
+        INTEGER approved_at
+        INTEGER executed_at
+        INTEGER death_at
     }

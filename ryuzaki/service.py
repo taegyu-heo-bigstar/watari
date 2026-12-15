@@ -81,7 +81,7 @@ class Investigator:
                "target_id":sid,"docker_id":state["docker_id"],"severity":"medium" if abnormal else "low",
                "evidence":f"State={state['actual']['status']}; process_count={last.get('process_count')}; planner_requested_report={model_report}",
                "uncertainty":"Anomaly or planner suspicion is not proof of intrusion. Baseline and operator review required."}
-        report=self.light.call("POST","/threats",event)
+        report=self.light.call("POST","/reports",event)
         return {"target_id":sid,"report":report,"observations":len(observations)}
 
 def create_app(investigator,token,rules):

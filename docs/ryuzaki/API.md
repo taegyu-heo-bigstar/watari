@@ -31,7 +31,7 @@ Base URL: http://127.0.0.1:8102. OpenAPI 문서: /docs, /openapi.json. 기본 Sw
 | Runtime | GET /instances | RUNTIME_RYUZAKI_TOKEN |
 | Runtime | GET /instances/{sid} | RUNTIME_RYUZAKI_TOKEN |
 | Runtime | GET /observations/{sid} | RUNTIME_RYUZAKI_TOKEN |
-| Light | POST /threats | LIGHT_RYUZAKI_TOKEN (Agent) 또는 LIGHT_RYUZAKI_RULE_TOKEN (규칙) |
+| Light | POST /reports | LIGHT_RYUZAKI_TOKEN (Agent) 또는 LIGHT_RYUZAKI_RULE_TOKEN (규칙) |
 | Local model (선택) | POST /api/generate | 현 구현에 별도 인증 헤더 없음; 신뢰된 사설망 필요 |
 
 Light 보고 예시:

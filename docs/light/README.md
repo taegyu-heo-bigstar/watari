@@ -58,7 +58,7 @@ Runtime은 열린 격리 상태를 먼저 기록하고 일반 운영의 재실�
 
 scope, claim, result, payload는 JSON 문자열. 시간 필드는 Unix epoch 초. 승인 상태는 PENDING, APPROVED, REJECTED다. 사건은 OPEN으로 생성되고 성공한 격리/차단은 CONTAINED, 성공한 해제는 RECOVERY_REVIEW로 전이한다. CLOSED를 조회 조건에서 고려하나 현재 사건 종결 API는 없다. 별도 policies 테이블, EXPIRED 상태 자동 전이, 복구 검증 및 사건 종결 워크플로는 설계 목표일 뿐 구현되지 않았다.
 
-실제 격리 상태와 물리적 명령 결과의 권위 저장소는 runtime.db이고 Light는 조치와 반환 결과를 기록한다. GET /actions/{aid}는 내부 claim 필드를 제외한다.
+실제 격리 상태와 물리적 명령 결과의 권위 저장소는 runtime.db이고 Light는 조치와 반환 결과를 기록한다. GET /death-note/{aid}는 내부 claim 필드를 제외한다.
 
 ## 6. 실패 및 권한 모델
 
@@ -79,7 +79,7 @@ scope, claim, result, payload는 JSON 문자열. 시간 필드는 Unix epoch 초
 | 네트워크 격리/해제, 서명 거부, 명령 멱등 및 장애 보존 | Runtime 모의 시험 통과 |
 | 실제 Ringo/Misa 종단 간 위협 탐지·격리, 완전한 정책/복구 시험 | 미검증 또는 미구현 |
 
-근거: [test_integration.py](../../tests/test_integration.py), [test_runtime.py](../../tests/test_runtime.py), [test_docker_integration.py](../../tests/test_docker_integration.py), [compose_smoke.py](../../tests/compose_smoke.py), [CI 실행 49518549057](https://github.com/taegyu-heo-bigstar/watari/actions/runs/49518549057). 실제 Compose 시험의 대상은 일회용 Alpine 컨테이너이며 위협 보고는 시험 입력이었다. 실제 공격을 탐지하거나 차단했다는 의미는 아니다.
+근거: [test_integration.py](../../tests/test_integration.py), [test_runtime.py](../../tests/test_runtime.py), [test_docker_integration.py](../../tests/test_docker_integration.py), [compose_smoke.py](../../tests/compose_smoke.py), [CI 실행 49518549057](https://github.com/taegyu-heo-bigstar/watari/death-note/runs/49518549057). 실제 Compose 시험의 대상은 일회용 Alpine 컨테이너이며 위협 보고는 시험 입력이었다. 실제 공격을 탐지하거나 차단했다는 의미는 아니다.
 
 ## 8. 향후 보완 (미구현)
 
@@ -91,4 +91,8 @@ scope, claim, result, payload는 JSON 문자열. 시간 필드는 Unix epoch 초
 
 ## Rev. 3 — 보고 출처
 
-현재 Light는 `ryuzaki_rule`, `ryuzaki_agent`만 새로운 보고자로 인증한다. 각각 `LIGHT_RYUZAKI_RULE_TOKEN`, `LIGHT_RYUZAKI_TOKEN`으로 구분한다. 기존 DB의 core/ryuzaki 보고 이력은 유지하되 기존 Core 보고 토큰은 더 이상 허용하지 않는다. Light의 독립 승인·집행과 DB 구조는 변경하지 않는다. [이전 안내](../REV3.md).
+현재 Light는 `ryuzaki_rule`, `ryuzaki_agent`만 새로운 보고자로 인증한다. 각각 `LIGHT_RYUZAKI_RULE_TOKEN`, `LIGHT_RYUZAKI_TOKEN`으로 구분한다. 기존 DB의 core/ryuzaki 보고 이력은 유지하되 기존 Core 보고 토큰은 더 이상 허용하지 않는다. Light의 독립 승인·집행 권한을 유지하며 DB는 cases/reports/death_note로 변경한다. [이전 안내](../REV3.md).
+
+## Death Note 스키마 v2
+
+실제 테이블은 `cases`(5개 컬럼), `reports`(6개 컬럼), `death_note`(18개 컬럼)이다. 기록 작성·승인 주체, 대상 ID/Docker ID, 결정 사유, 상징적 사인, 실행 결과 및 확인 시각을 분리한다. [상세 스키마 및 이전](DEATH_NOTE.md). 기존 데이터는 시작 시 트랜잭션으로 이관한다.

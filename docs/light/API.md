@@ -13,20 +13,20 @@ Base URL: http://127.0.0.1:8101. OpenAPI: /docs, /openapi.json. 인증은 Author
 | Method | Path | 권한 | 기능 |
 |---|---|---|---|
 | GET | /health | 없음 | 앱 상태 |
-| POST | /threats | Ryuzaki 규칙/Agent 보고 토큰 | 보고 접수, incident_id 반환 |
-| GET | /incidents | 관리자 | 사건 목록 |
-| GET | /incidents/{iid} | 관리자 | 사건, 보고, 조치 요약 |
-| POST | /incidents/{iid}/actions | 관리자 | 조치 제안, scope 및 action_id 반환 |
-| POST | /actions/{aid}/approve | 관리자 | 명시 승인, 만료 시각 반환 |
-| POST | /actions/{aid}/reject | 관리자 | 반려 |
-| POST | /actions/{aid}/execute | 관리자 | 승인된 조치 집행 요청 및 결과 |
-| GET | /actions/{aid} | 관리자 | 조치 조회, 내부 claim 제외 |
+| POST | /reports | Ryuzaki 규칙/Agent 보고 토큰 | 보고 접수, case_id 반환 |
+| GET | /cases | 관리자 | 사건 목록 |
+| GET | /cases/{iid} | 관리자 | 사건, 보고, 조치 요약 |
+| POST | /cases/{iid}/death-note | 관리자 | 조치 제안, scope 및 entry_id 반환 |
+| POST | /death-note/{aid}/approve | 관리자 | 명시 승인, 만료 시각 반환 |
+| POST | /death-note/{aid}/reject | 관리자 | 반려 |
+| POST | /death-note/{aid}/execute | 관리자 | 승인된 조치 집행 요청 및 결과 |
+| GET | /death-note/{aid} | 관리자 | 조치 조회, 내부 claim 제외 |
 
 현재 정책 CRUD, 사건 종결 및 별도 복구 검토 API는 없다. release의 recovery_reason이 복구 사유를 나타낸다.
 
 ## 2. 보고 및 조치 데이터
 
-POST /threats 요청 (예시):
+POST /reports 요청 (예시):
 
 ```json
 {
@@ -39,15 +39,15 @@ POST /threats 요청 (예시):
 }
 ```
 
-severity는 low/medium/high/critical, evidence 1~2048자, uncertainty 1~1024자. 출처는 토큰으로 결정된다. event_id와 target_id는 공통 ID 검증 대상이다. 반환: {"incident_id":"<id>"}.
+severity는 low/medium/high/critical, evidence 1~2048자, uncertainty 1~1024자. 출처는 토큰으로 결정된다. event_id와 target_id는 공통 ID 검증 대상이다. 반환: {"case_id":"<id>","incident_id":"<id>"}.
 
-POST /incidents/{iid}/actions 요청 예시:
+POST /cases/{iid}/death-note 요청 예시:
 
 ```json
-{"operation":"quarantine","networks":[]}
+{"operation":"quarantine","networks":[],"reason":"abnormal runtime observation"}
 ```
 
-operation은 quarantine, disconnect, release. networks는 최대 8개이며 중복 금지. disconnect 시 비어 있으면 안 되고, release 시 복구 사유와 열린 격리가 필요하다. Runtime은 실제 승인 가능 네트워크 및 대상 범위를 추가 검증한다. 반환에는 action_id, scope (대상·Docker ID·버전·네트워크·영향받는 소비자 등), approval=PENDING이 포함된다.
+operation은 quarantine, disconnect, release. networks는 최대 8개이며 중복 금지. disconnect 시 비어 있으면 안 되고, release 시 복구 사유와 열린 격리가 필요하다. Runtime은 실제 승인 가능 네트워크 및 대상 범위를 추가 검증한다. 반환에는 entry_id (호환 action_id), reason, cause_of_death, scope (대상·Docker ID·버전·네트워크·영향받는 소비자 등), approval=PENDING이 포함된다.
 
 승인 요청:
 
@@ -55,7 +55,7 @@ operation은 quarantine, disconnect, release. networks는 최대 8개이며 중�
 {"confirm":true}
 ```
 
-approve는 PENDING 조치에만 허용한다. 승인 후 300초의 만료 시각이 반환된다. 실행은 별도 POST /actions/{aid}/execute 호출이며 본문이 필요 없다. 승인 또는 제안이 곧 실제 중지를 의미하지 않는다. 반환된 Runtime 명령 status를 확인한다.
+approve는 PENDING 조치에만 허용한다. 승인 후 300초의 만료 시각이 반환된다. 실행은 별도 POST /death-note/{aid}/execute 호출이며 본문이 필요 없다. 승인 또는 제안이 곧 실제 중지를 의미하지 않는다. 반환된 Runtime 명령 status를 확인한다.
 
 ## 3. 내부 Runtime 계약
 
@@ -90,7 +90,7 @@ Light 내부 역할 토큰 세 개는 반드시 서로 달라야 한다. 나머�
 docker compose ps light
 curl -fsS http://127.0.0.1:8101/health
 curl -fsS -H "Authorization: Bearer ${LIGHT_ADMIN_TOKEN}" \
-  http://127.0.0.1:8101/incidents
+  http://127.0.0.1:8101/cases
 ```
 
 조치 제안·승인·실행은 위 계약에 따라 관리자가 대상 및 서비스 영향을 검토한 후 수행한다. 운영 환경의 임의 컨테이너에 시험 조치를 적용하지 않는다. 일회용 시험 환경에서 [compose_smoke.py](../../tests/compose_smoke.py)를 참고한다.
@@ -99,4 +99,11 @@ curl -fsS -H "Authorization: Bearer ${LIGHT_ADMIN_TOKEN}" \
 
 ## Rev. 3 — 보고 출처
 
-현재 Light는 `ryuzaki_rule`, `ryuzaki_agent`만 새로운 보고자로 인증한다. 각각 `LIGHT_RYUZAKI_RULE_TOKEN`, `LIGHT_RYUZAKI_TOKEN`으로 구분한다. 기존 DB의 core/ryuzaki 보고 이력은 유지하되 기존 Core 보고 토큰은 더 이상 허용하지 않는다. Light의 독립 승인·집행과 DB 구조는 변경하지 않는다. [이전 안내](../REV3.md).
+현재 Light는 `ryuzaki_rule`, `ryuzaki_agent`만 새로운 보고자로 인증한다. 각각 `LIGHT_RYUZAKI_RULE_TOKEN`, `LIGHT_RYUZAKI_TOKEN`으로 구분한다. 기존 DB의 core/ryuzaki 보고 이력은 유지하되 기존 Core 보고 토큰은 더 이상 허용하지 않는다. Light의 독립 승인·집행 권한은 유지한다. DB 구조는 아래 명세로 변경했다. [이전 안내](../REV3.md).
+
+## Death Note 기록 (스키마 v2)
+
+- `POST /cases/{iid}/death-note`: `operation`, `networks`, `recovery_reason`, 선택 `reason`(최대 1024자), 선택 `cause_of_death`(최대 64자). 미지정 reason은 recovery_reason 또는 `not_specified`. 종료를 포함하는 quarantine/disconnect의 기본 사인은 `heart_attack`; release는 NULL이며 별도 사인 지정은 422. 사인은 이스터에그이며 Runtime 서명/제어 입력에 포함되지 않는다.
+- `GET /death-note/{aid}`: entry_id, case_id, command_id, written_by, approved_by, victim_id, victim_docker_id, operation, reason, cause_of_death, scope, approval, result, written_at, approved_at, executed_at, death_at. 내부 claim 제외. 관리자 역할 식별자 `light-admin`은 개인 사용자 신원을 뜻하지 않는다. executed_at은 Runtime 명령 접수 시각(created_at), death_at은 실제 새 종료 전이의 확인 시각이다. 이미 종료된 대상·해제·실행 미확인에는 death_at 없음.
+- 이전 /threats, /incidents, /incidents/{iid}/actions, /actions/{aid} 및 하위 승인/반려/실행 경로는 deprecated 호환 별칭이다. event_id 입력과 incident_id/action_id 응답 별칭 및 기존 서명 형식을 유지한다.
+- [DB 스키마와 마이그레이션](../../light/storage.py), [기록 정책](DEATH_NOTE.md).

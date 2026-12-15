@@ -99,3 +99,55 @@ def test_rule_reports_survive_restart(tmp_path):
     path=tmp_path/"ryuzaki.db"
     assert RuleDetector(path,runtime,Offline()).poll()["pending"]==1
     assert RuleDetector(path,runtime,LocalClient(light,"rule-report")).poll()["pending"]==0
+
+def test_death_note_lifecycle(tmp_path):
+    fake,rt,light,core=setup(tmp_path)
+    did=register(TestClient(rt),fake,"r","ringo")
+    l=TestClient(light)
+    report={"event_id":"new-report","target_id":"r","docker_id":did,"severity":"medium",
+            "evidence":"test fixture","uncertainty":"not proof"}
+    headers={"Authorization":"Bearer rule-report"}
+    cid=l.post("/reports",headers=headers,json=report).json()["case_id"]
+    assert l.post("/threats",headers=headers,json=report).json()["incident_id"]==cid
+    p=l.post(f"/cases/{cid}/death-note",headers=ADMIN,
+             json={"operation":"quarantine","reason":"test reason"})
+    assert p.status_code==200,p.text
+    aid=p.json()["entry_id"]
+    def read():
+        response=l.get(f"/death-note/{aid}",headers=ADMIN)
+        assert response.status_code==200,response.text
+        return response.json()
+    row=read()
+    assert row["cause_of_death"]=="heart_attack" and row["death_at"] is None
+    assert row["written_by"]=="light-admin" and row["approved_by"] is None
+    assert row["victim_id"]=="r" and row["victim_docker_id"]==did
+    assert row["reason"]=="test reason" and "claim" not in row
+    assert l.post(f"/death-note/{aid}/execute",headers=ADMIN).status_code==409
+    assert l.post(f"/death-note/{aid}/approve",headers=ADMIN,json={"confirm":True}).status_code==200
+    assert read()["approved_at"] is not None and read()["death_at"] is None
+    assert l.post(f"/death-note/{aid}/execute",headers=ADMIN).json()["status"]=="SUCCEEDED"
+    row=read()
+    assert row["approved_by"]=="light-admin"
+    assert row["death_at"] is not None and row["executed_at"] is not None
+    assert l.post(f"/death-note/{aid}/execute",headers=ADMIN).json()["status"]=="SUCCEEDED"
+    assert read()["death_at"]==row["death_at"]
+    p=l.post(f"/cases/{cid}/death-note",headers=ADMIN,json={"operation":"release","recovery_reason":"test"})
+    assert p.status_code==200,p.text
+    release=p.json()["entry_id"]
+    assert p.json()["cause_of_death"] is None
+    assert l.post(f"/death-note/{release}/approve",headers=ADMIN,json={"confirm":True}).status_code==200
+    assert l.post(f"/death-note/{release}/execute",headers=ADMIN).json()["status"]=="SUCCEEDED"
+    assert l.get(f"/death-note/{release}",headers=ADMIN).json()["death_at"] is None
+    assert l.get(f"/cases/{cid}",headers=ADMIN).json()["case"]["state"]=="RECOVERY_REVIEW"
+
+def test_already_stopped_not_new_death(tmp_path):
+    fake,rt,light,core=setup(tmp_path)
+    did=register(TestClient(rt),fake,"r","ringo","exited")
+    l=TestClient(light)
+    cid=l.post("/reports",headers={"Authorization":"Bearer rule-report"},json={
+        "event_id":"stopped","target_id":"r","docker_id":did,"severity":"medium",
+        "evidence":"fixture","uncertainty":"test"}).json()["case_id"]
+    aid=l.post(f"/cases/{cid}/death-note",headers=ADMIN,json={"operation":"quarantine"}).json()["entry_id"]
+    assert l.post(f"/death-note/{aid}/approve",headers=ADMIN,json={"confirm":True}).status_code==200
+    assert l.post(f"/death-note/{aid}/execute",headers=ADMIN).json()["status"]=="SUCCEEDED"
+    assert l.get(f"/death-note/{aid}",headers=ADMIN).json()["death_at"] is None

@@ -16,8 +16,10 @@
 Runtime API의 기존 core/light/ryuzaki 인증 역할은 유지. Light 보고 토큰은 ryuzaki_rule 및 ryuzaki_agent로 각각 인증. Ryuzaki의 새 관리자 규칙 검사 경로 POST /monitor/poll, 기존 POST /investigate/{sid} 유지. Core의 POST /monitor/poll 제거. 규칙 보고는 오류 시 큐에 남으며 한 번에 최대 50개씩 각 flush에서 재시도한다. 큐 보존/정리 정책 및 기존 보고 이관은 미구현. LLM 실물 시험은 아직 별도 필요.
 
 ## 검증
-[통합 시험](../tests/test_integration.py), [Compose 시험](../tests/compose_smoke.py), [GitHub Actions](https://github.com/taegyu-heo-bigstar/watari/actions). 설계 목표와 구현 상태는 구분한다.
+[통합 시험](../tests/test_integration.py), [Compose 시험](../tests/compose_smoke.py), [GitHub Actions](https://github.com/taegyu-heo-bigstar/watari/death-note). 설계 목표와 구현 상태는 구분한다.
 
 ## 실행 계층 명칭 변경
 
 최종 서비스명은 `kira-task-force`이다. 기존 `watari-runtime`을 사용 중인 환경에서는 구버전 Compose로 서비스를 내리고 볼륨을 보존한 다음 새 버전으로 배포한다. 명시적 RUNTIME_URL은 `http://kira-task-force:8000`으로 변경한다. 내부 Python 패키지 `runtime_controller`, 환경변수 RUNTIME_* 및 runtime-db 볼륨/DB 파일은 기술적 호환성 및 데이터 보존을 위해 그대로 유지한다. `watari-core`, `ryuzaki`, `light`의 이름과 권한은 변경하지 않는다.
+
+Light DB 스키마 v2: cases/reports/death_note, 기본 사인 heart_attack, 기존 데이터 원자적 마이그레이션 및 API 호환 별칭. [상세 기록 정책](light/DEATH_NOTE.md).

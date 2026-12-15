@@ -47,7 +47,7 @@ class RuleDetector:
         sent=0
         for p in self.db.all("SELECT * FROM pending_reports WHERE delivered=0 LIMIT 50"):
             try:
-                self.light.call("POST","/threats",json.loads(p["payload"]))
+                self.light.call("POST","/reports",json.loads(p["payload"]))
             except HTTPException:
                 continue
             with self.db.tx() as c:

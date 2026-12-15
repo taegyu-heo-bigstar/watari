@@ -349,6 +349,9 @@ class Runtime:
                     observed = self.actual(row)
                     if observed["status"] not in ("exited","created") or set(body["networks"]) & set(observed["networks"]):
                         raise RuntimeError("isolation unverified")
+                # Record a verified stop transition only; already stopped/created is not a new death.
+                if op!="release" and actual["status"] not in ("exited","created") and observed["status"]=="exited":
+                    observed={**observed,"death_at":now()}
                 return self.finish(cid,sid,"light",op,"SUCCEEDED",observed)
             except Exception:
                 return self.finish(cid,sid,"light",op,"UNKNOWN",{"reason":"security operation or verification failed; quarantine retained"})
