@@ -4,13 +4,13 @@
 |---|---|
 | 문서 ID | WATARI-SRS-001 |
 | 제품 버전 | 0.0.1 (MVP) |
-| 문서 개정 | Rev. 2 |
+| 문서 개정 | Rev. 3 |
 | 작성일 | 2026-12-15 |
 | 상태 | 설계 초안; 구현 및 시험 미수행 |
 
 ## 1. 개요
 
-기능정의서 Rev. 2의 규범 명세. MUST는 필수, SHOULD는 권고, TBD는 미확정이다. 제품은 단일 Linux Docker 호스트에서 사전 생성한 Ringo/Misa-Misa/Eyes를 관리한다. Core, Ryuzaki, Light, Runtime Controller는 별도 서비스이고 Controller만 Docker Socket을 소유한다. P0는 운영 기반, P1은 보안·분석 확장이다.
+기능정의서 Rev. 3의 규범 명세. MUST는 필수, SHOULD는 권고, TBD는 미확정이다. 제품은 단일 Linux Docker 호스트에서 사전 생성한 Ringo/Misa-Misa/Eyes를 관리한다. Core, Ryuzaki, Light, Watari Runtime는 별도 서비스이고 Controller만 Docker Socket을 소유한다. P0는 운영 기반, P1은 보안·분석 확장이다.
 
 
 ![1. 개요](diagrams/images/Watari_SRS_v0.0.1/01.png)
@@ -44,13 +44,13 @@
 | FR-DAT-005 | P1 | Light 승인/사건과 Controller 격리/집행의 영속 기록 조회; Core 장애에 의존하지 않음 |
 | FR-DAT-006 | P1 | DB별 일관 백업·시험 복원 및 참조/격리 대조 |
 | FR-DAT-007 | P1 | 확인된 범위/건수의 분석 메타데이터 삭제와 감사 원자 처리, 운영/보안 이력 보존 |
-| FR-MON-001 | P1 | Core의 inspect/stats/top/events 제한 관측; 실패는 미확인 |
+| FR-MON-001 | P1 | Ryuzaki의 inspect/stats/top/events 제한 관측; 실패는 미확인 |
 | FR-MON-002 | P1 | 승인 로그 수집/마스킹 |
-| FR-MON-003 | P1 | 정적 규칙 결과 Light 전달, 중복 억제; Ryuzaki 장애와 독립 |
+| FR-MON-003 | P1 | 정적 규칙 결과 Light 전달, 중복 억제; Agent/LLM 장애와 독립 |
 | FR-RYZ-004 | P1 | 출처/관측 ID/시각/대상/심각도/확신도/근거/불확실성/제안 보고 |
 | FR-RYZ-005 | P1 | Light 직접 인증 보고 및 제한 재시도 |
 | FR-RYZ-006 | P1 | 주기/이벤트 기반 동적 읽기 도구 선택, Core 장애 시 Controller의 허용 관측 사용 |
-| FR-RYZ-007 | P1 | 셸·Socket·DB 쓰기·승인·종료·삭제 금지; 프롬프트 주입 방어, 예산 제한, 외부 전송 기본 금지 |
+| FR-RYZ-007 | P1 | 셸·Socket·타 서비스 DB 쓰기·승인·종료·삭제 금지 (자체 보고 큐 쓰기 허용); 프롬프트 주입 방어, 예산 제한, 외부 전송 기본 금지 |
 | FR-LGT-001 | P1 | 인증·스키마·대상·중복 검증; 관련 보고를 사건으로 묶음 |
 | FR-LGT-002 | P1 | 별도 관리자 승인/반려 API 및 최소 UI; 조치, 대상, 영향 범위 표시; Core 의존 금지 |
 | FR-LGT-003 | P1 | 승인된 격리·중지를 Controller로 직접 요청, 결과 독립 조회 |
@@ -88,7 +88,7 @@ REST 논리 경로는 SDS에 정의한다. 영상·추론 트래픽은 관리 �
 
 ## 4. 데이터 및 상태
 
-DR-001 등록, DR-002 연결/설정 적용 상태, DR-003 모델 메타데이터, DR-004 감사, DR-005 분석 이벤트, DR-006 위협 보고, DR-007 보안 조치/격리, DR-008 사건/정책, DR-009 Controller 실행 원장. 상세 ERD 참조. DB 3개는 각각 단독 소유하며 공유 직접 쓰기 금지; 서비스 간 ID/스냅샷을 API로 검증한다.
+DR-001 등록, DR-002 연결/설정 적용 상태, DR-003 모델 메타데이터, DR-004 감사, DR-005 분석 이벤트, DR-006 위협 보고, DR-007 보안 조치/격리, DR-008 사건/정책, DR-009 Controller 실행 원장, DR-010 Ryuzaki 규칙 보고 큐. 상세 ERD 참조. DB 4개는 각각 단독 소유하며 공유 직접 쓰기 금지; 서비스 간 ID/스냅샷을 API로 검증한다.
 
 상태: 등록 REGISTERED/MISSING/UNREGISTERED; Docker CREATED/RUNNING/EXITED/RESTARTING/DEAD/UNKNOWN; 헬스 HEALTHY/DEGRADED/UNREACHABLE/UNKNOWN; 연결 PENDING/APPLIED/FAILED/UNVERIFIED/DISCONNECTED; 정책 NORMAL/QUARANTINED; 승인 PENDING/APPROVED/REJECTED/EXPIRED; 실행 ACCEPTED/RUNNING/SUCCEEDED/FAILED/UNKNOWN. 격리 정책과 물리 상태는 독립. 복구 후 자동 시작 금지.
 
@@ -130,7 +130,7 @@ DR-001 등록, DR-002 연결/설정 적용 상태, DR-003 모델 메타데이터
 | AT-15 | Socket 단독 마운트, 역할별 비인가 호출 거부 |
 | AT-16 | 공유·개별 추론 처리량/지연/메모리 비교 |
 | AT-17 | 운영 연결 해제 및 필수 미할당 시작 거부 |
-| AT-18 | 규칙 결과 재현, Ryuzaki 중지에도 Core 감시 지속 |
+| AT-18 | 규칙 결과 재현, Agent/LLM 장애 및 Core 중지에도 Ryuzaki 규칙 감시 지속 |
 | AT-19 | 동적 도구, 근거 보고, 예산 및 악성 로그 지시 거부 |
 | AT-20 | 중복 보고/승인 억제, 미승인 무집행 |
 | AT-21 | 분석 삭제 범위/롤백/감사·보안 보존 |
@@ -153,3 +153,7 @@ MVP는 등록된 컨테이너 수준 대응만 허용한다. 개별 호스트 PI
 - SQLite FK: https://www.sqlite.org/foreignkeys.html
 - NIST SP 800-61r3: https://csrc.nist.gov/pubs/sp/800/61/r3/final (탐지·대응·복구 책임 분리의 참고, 준수 인증 아님)
 - OWASP Agentic AI: https://genai.owasp.org/ (에이전트 최소 권한 참고)
+
+## Rev. 3 책임 변경
+
+Watari는 관리 계층(watari-core)과 권한 제한 실행 계층(watari-runtime)을 소유한다. Runtime Controller는 Watari Runtime의 기술적 역할명이다. Core는 운영 상태 조회·연결·데이터 관리를 유지하되 위협 탐지 및 보고 권한을 갖지 않는다. Ryuzaki가 RuleDetector(30초 대기 후 반복, 전체 등록 목록)와 Investigator(60초 대기 후 반복, 앞 20개)를 서로 다른 작업 루프에서 실행한다. 둘은 Runtime의 읽기 API와 별도 Light 보고 토큰을 사용하며, 규칙 큐는 ryuzaki.db에 저장된다. 출처는 ryuzaki_rule / ryuzaki_agent이며 기존 보고 이력의 core / ryuzaki는 변경하지 않는다. 전체 Ryuzaki 중단 시 두 탐지가 모두 중단되지만 Agent/LLM 장애가 규칙 루프를 직접 중단시키지 않는다. Light의 Core 독립 집행 및 Runtime 단독 Docker Socket은 유지한다. 기존 요구사항 ID는 추적성 보존을 위해 유지한다. 이 문서는 목표 설계이며 미구현 기능은 [구현 현황](IMPLEMENTATION.md) 참조.

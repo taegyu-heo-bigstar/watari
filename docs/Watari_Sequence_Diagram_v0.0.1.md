@@ -4,7 +4,7 @@
 |---|---|
 | 문서 ID | WATARI-SD-001 |
 | 제품 버전 | 0.0.1 (MVP) |
-| 문서 개정 | Rev. 2 |
+| 문서 개정 | Rev. 3 |
 | 작성일 | 2026-12-15 |
 | 상태 | 설계 초안; 구현 및 시험 미수행 |
 
@@ -105,3 +105,7 @@ Controller는 각 변경 단계 인가 및 정확한 ID 검증, 유한 타임아
 - SQLite FK: https://www.sqlite.org/foreignkeys.html
 - NIST SP 800-61r3: https://csrc.nist.gov/pubs/sp/800/61/r3/final (탐지·대응·복구 책임 분리의 참고, 준수 인증 아님)
 - OWASP Agentic AI: https://genai.owasp.org/ (에이전트 최소 권한 참고)
+
+## Rev. 3 책임 변경
+
+Watari는 관리 계층(watari-core)과 권한 제한 실행 계층(watari-runtime)을 소유한다. Runtime Controller는 Watari Runtime의 기술적 역할명이다. Core는 운영 상태 조회·연결·데이터 관리를 유지하되 위협 탐지 및 보고 권한을 갖지 않는다. Ryuzaki가 RuleDetector(30초 대기 후 반복, 전체 등록 목록)와 Investigator(60초 대기 후 반복, 앞 20개)를 서로 다른 작업 루프에서 실행한다. 둘은 Runtime의 읽기 API와 별도 Light 보고 토큰을 사용하며, 규칙 큐는 ryuzaki.db에 저장된다. 출처는 ryuzaki_rule / ryuzaki_agent이며 기존 보고 이력의 core / ryuzaki는 변경하지 않는다. 전체 Ryuzaki 중단 시 두 탐지가 모두 중단되지만 Agent/LLM 장애가 규칙 루프를 직접 중단시키지 않는다. Light의 Core 독립 집행 및 Runtime 단독 Docker Socket은 유지한다. 기존 요구사항 ID는 추적성 보존을 위해 유지한다. 이 문서는 목표 설계이며 미구현 기능은 [구현 현황](IMPLEMENTATION.md) 참조.

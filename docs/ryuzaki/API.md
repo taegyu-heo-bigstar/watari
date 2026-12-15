@@ -3,7 +3,7 @@
 - 문서 ID: RYZ-API-001
 - 제품 버전: v0.0.1 Development Preview
 - 작성일: 2026-12-15
-- 검토 기준 소스: [`6db4289`](https://github.com/taegyu-heo-bigstar/watari/commit/6db42894153536edc6ad7ce79f0934653716fb35)
+- 기준: Rev. 3 역할 개편; 기존 기능의 시험 근거는 아래 참조.
 - 성격: AS-IS 구현 문서. [SRS](../Watari_SRS_v0.0.1.md), [SDS](../Watari_SDS_v0.0.1.md)의 목표 설계와 구분한다.
 
 ## 1. 공개 인터페이스 (호스트 loopback)
@@ -13,6 +13,7 @@ Base URL: http://127.0.0.1:8102. OpenAPI 문서: /docs, /openapi.json. 기본 Sw
 | Method | Path | 권한 | 동작 |
 |---|---|---|---|
 | GET | /health | 토큰 없음 | status, planner 반환 |
+| POST | /monitor/poll | Ryuzaki 관리자 토큰 | 규칙 기반 검사 및 보고 큐 전달 |
 | POST | /investigate/{sid} | Ryuzaki 관리자 토큰 | 등록 대상 조사, 필요한 경우 Light 보고 |
 
 응답 예시:
@@ -30,7 +31,7 @@ Base URL: http://127.0.0.1:8102. OpenAPI 문서: /docs, /openapi.json. 기본 Sw
 | Runtime | GET /instances | RUNTIME_RYUZAKI_TOKEN |
 | Runtime | GET /instances/{sid} | RUNTIME_RYUZAKI_TOKEN |
 | Runtime | GET /observations/{sid} | RUNTIME_RYUZAKI_TOKEN |
-| Light | POST /threats | LIGHT_RYUZAKI_TOKEN |
+| Light | POST /threats | LIGHT_RYUZAKI_TOKEN (Agent) 또는 LIGHT_RYUZAKI_RULE_TOKEN (규칙) |
 | Local model (선택) | POST /api/generate | 현 구현에 별도 인증 헤더 없음; 신뢰된 사설망 필요 |
 
 Light 보고 예시:
@@ -52,10 +53,11 @@ event_id는 실제로 해시 생성. Light는 토큰으로 출처를 식별한�
 
 | 이름 | 기본값/제약 |
 |---|---|
-| RUNTIME_URL | http://runtime:8000 (코드 기본값) |
+| RUNTIME_URL | http://watari-runtime:8000 (코드 기본값) |
 | LIGHT_URL | http://light:8000 (코드 기본값) |
 | RUNTIME_RYUZAKI_TOKEN | 필수, 32자 이상 |
-| LIGHT_RYUZAKI_TOKEN | 필수, 32자 이상 |
+| LIGHT_RYUZAKI_TOKEN | Agent 보고, 필수 32자 이상 |
+| LIGHT_RYUZAKI_RULE_TOKEN | 규칙 보고, 필수 32자 이상 |
 | RYUZAKI_ADMIN_TOKEN | 필수, 32자 이상 |
 | RYUZAKI_LOCAL_LLM_URL | 빈 값이면 휴리스틱; 선택적 사설 HTTP URL |
 | RYUZAKI_LOCAL_LLM_MODEL | URL 지정 시 필수, 모델명 최대 128자 |
@@ -75,3 +77,7 @@ curl -fsS -X POST -H "Authorization: Bearer ${RYUZAKI_ADMIN_TOKEN}" \
 수동 조사도 위협 보고를 생성할 수 있다. 실제 종료/격리는 하지 않는다. 모델 연동 및 조사 실패 시 컨테이너 로그를 확인하고, 모델 의심 결과를 실제 침입으로 간주하지 않는다.
 
 소스: [service.py](../../ryuzaki/service.py), [main.py](../../ryuzaki/main.py), [공통 인증 및 HTTP](../../watari_common/common.py).
+
+## Rev. 3 — 규칙 기반 탐지 추가
+
+RuleDetector (`ryuzaki/rules.py`)는 전체 등록 목록에서 격리 대상 제외 후 dead/restarting/unknown을 탐지한다. 모델이나 Agent를 호출하지 않는다. 규칙 루프는 완료 후 30초 대기, Agent 루프는 완료 후 60초 대기한다. `POST /monitor/poll`은 8102에서 Ryuzaki 관리자 토큰으로 실행한다. 동시 규칙 검사 시 409. 규칙 보고는 `ryuzaki.db`의 pending_reports에 저장하고 `LIGHT_RYUZAKI_RULE_TOKEN`으로 전달한다. Agent는 기존 `LIGHT_RYUZAKI_TOKEN`을 사용한다. 규칙 큐는 전송 실패 후 재시도하고 재시작에도 유지된다. Agent 큐는 여전히 휘발성이다. 두 루프 모두 Core와 독립이나 Ryuzaki 서비스 자체 중단 시 모두 중단된다. [이전 안내](../REV3.md).

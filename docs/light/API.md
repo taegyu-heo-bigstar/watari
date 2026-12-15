@@ -3,17 +3,17 @@
 - 문서 ID: LGT-API-001
 - 제품 버전: v0.0.1 Development Preview
 - 작성일: 2026-12-15
-- 검토 기준 소스: [`6db4289`](https://github.com/taegyu-heo-bigstar/watari/commit/6db42894153536edc6ad7ce79f0934653716fb35)
+- 기준: Rev. 3 역할 개편; 기존 기능의 시험 근거는 아래 참조.
 - 성격: AS-IS 구현 문서. [SRS](../Watari_SRS_v0.0.1.md), [SDS](../Watari_SDS_v0.0.1.md)의 목표 설계와 구분한다.
 
 ## 1. 인터페이스
 
-Base URL: http://127.0.0.1:8101. OpenAPI: /docs, /openapi.json. 인증은 Authorization: Bearer <token>. 관리자는 LIGHT_ADMIN_TOKEN, 보고자는 LIGHT_CORE_TOKEN 또는 LIGHT_RYUZAKI_TOKEN을 사용한다.
+Base URL: http://127.0.0.1:8101. OpenAPI: /docs, /openapi.json. 인증은 Authorization: Bearer <token>. 관리자는 LIGHT_ADMIN_TOKEN, 보고자는 LIGHT_RYUZAKI_RULE_TOKEN 또는 LIGHT_RYUZAKI_TOKEN을 사용한다.
 
 | Method | Path | 권한 | 기능 |
 |---|---|---|---|
 | GET | /health | 없음 | 앱 상태 |
-| POST | /threats | Core/Ryuzaki 보고 토큰 | 보고 접수, incident_id 반환 |
+| POST | /threats | Ryuzaki 규칙/Agent 보고 토큰 | 보고 접수, incident_id 반환 |
 | GET | /incidents | 관리자 | 사건 목록 |
 | GET | /incidents/{iid} | 관리자 | 사건, 보고, 조치 요약 |
 | POST | /incidents/{iid}/actions | 관리자 | 조치 제안, scope 및 action_id 반환 |
@@ -74,11 +74,11 @@ approve는 PENDING 조치에만 허용한다. 승인 후 300초의 만료 시각
 
 | 이름 | 기본값/제약 |
 |---|---|
-| RUNTIME_URL | http://runtime:8000 (코드 기본값) |
+| RUNTIME_URL | http://watari-runtime:8000 (코드 기본값) |
 | DB_PATH | /data/light.db (코드 기본값) |
 | RUNTIME_LIGHT_TOKEN | 필수 32자 이상 |
 | LIGHT_ADMIN_TOKEN | 필수 32자 이상 |
-| LIGHT_CORE_TOKEN | 필수 32자 이상 |
+| LIGHT_RYUZAKI_RULE_TOKEN | 필수 32자 이상 |
 | LIGHT_RYUZAKI_TOKEN | 필수 32자 이상 |
 | LIGHT_SIGNING_KEY | 필수 32자 이상, Runtime과 같은 값 |
 
@@ -96,3 +96,7 @@ curl -fsS -H "Authorization: Bearer ${LIGHT_ADMIN_TOKEN}" \
 조치 제안·승인·실행은 위 계약에 따라 관리자가 대상 및 서비스 영향을 검토한 후 수행한다. 운영 환경의 임의 컨테이너에 시험 조치를 적용하지 않는다. 일회용 시험 환경에서 [compose_smoke.py](../../tests/compose_smoke.py)를 참고한다.
 
 소스: [service.py](../../light/service.py), [main.py](../../light/main.py), [Runtime](../../runtime_controller/service.py).
+
+## Rev. 3 — 보고 출처
+
+현재 Light는 `ryuzaki_rule`, `ryuzaki_agent`만 새로운 보고자로 인증한다. 각각 `LIGHT_RYUZAKI_RULE_TOKEN`, `LIGHT_RYUZAKI_TOKEN`으로 구분한다. 기존 DB의 core/ryuzaki 보고 이력은 유지하되 기존 Core 보고 토큰은 더 이상 허용하지 않는다. Light의 독립 승인·집행과 DB 구조는 변경하지 않는다. [이전 안내](../REV3.md).

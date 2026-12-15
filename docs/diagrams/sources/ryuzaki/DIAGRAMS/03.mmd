@@ -5,7 +5,13 @@ flowchart TB
         subgraph RC["ryuzaki 컨테이너"]
             API["FastAPI create_app"]
             MAIN["main.py<br/>초기화 및 lifespan"]
-            POLL["poll / monitor"]
+            POLL["Agent loop / 60초 대기"]
+            RULE["RuleDetector / 30초 대기"]
+            DB[("ryuzaki.db")]
+            MAIN --> RULE
+            API --> RULE
+            RULE --> HTTP
+            RULE --> DB
             INV["Investigator"]
             PLAN["default_planner 또는 LocalModelPlanner"]
             HTTP["공통 HTTP Client"]
@@ -17,7 +23,7 @@ flowchart TB
             INV --> HTTP
         end
         subgraph N["management 네트워크"]
-            RT["runtime:8000"]
+            RT["watari-runtime:8000"]
             LT["light:8000"]
         end
         HTTP --> RT

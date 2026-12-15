@@ -3,12 +3,12 @@
 - 문서 ID: LGT-IMPL-001
 - 제품 버전: v0.0.1 Development Preview
 - 작성일: 2026-12-15
-- 검토 기준 소스: [`6db4289`](https://github.com/taegyu-heo-bigstar/watari/commit/6db42894153536edc6ad7ce79f0934653716fb35)
+- 기준: Rev. 3 역할 개편; 기존 기능의 시험 근거는 아래 참조.
 - 성격: AS-IS 구현 문서. [SRS](../Watari_SRS_v0.0.1.md), [SDS](../Watari_SDS_v0.0.1.md)의 목표 설계와 구분한다.
 
 ## 1. 목적 및 경계
 
-Light는 Watari 내부의 침해 사고 대응 서비스다. Core의 정적 감시와 Ryuzaki의 동적 조사 보고를 접수하고 사건을 통합하며, 관리자 승인에 묶인 보안 조치를 Runtime Controller에 직접 요청한다. 일반 운영 제어는 Core, 위협 조사와 보고는 Ryuzaki, Docker 명령의 실제 실행 및 격리 권위 상태는 Runtime이 담당한다.
+Light는 Watari 내부의 침해 사고 대응 서비스다. Ryuzaki의 규칙 감시와 Agent 조사 보고를 접수하고 사건을 통합하며, 관리자 승인에 묶인 보안 조치를 Watari Runtime에 직접 요청한다. 일반 운영 제어는 Core, 위협 조사와 보고는 Ryuzaki, Docker 명령의 실제 실행 및 격리 권위 상태는 Runtime이 담당한다.
 
 - 별도 Docker 컨테이너 `light`, Python/FastAPI/Uvicorn (1 worker).
 - 호스트 loopback 127.0.0.1:8101 → 컨테이너 8000.
@@ -32,7 +32,7 @@ Light는 Watari 내부의 침해 사고 대응 서비스다. Core의 정적 감�
 
 ## 3. 위협 접수 및 사건 관리
 
-Core/Ryuzaki 별도 보고 토큰으로 출처를 식별한다. 보고 스키마는 event_id, target_id, docker_id, severity, evidence, uncertainty다. Runtime에 등록된 대상과 Docker ID 일치를 확인하고, 증거와 불확실성 문자열을 마스킹한 후 저장한다. 동일 event_id와 동일 원본 지문은 기존 사건을 반환하고, 상이한 지문이면 409다. 같은 논리 ID와 Docker ID의 미종결 사건에 보고를 합친다.
+Ryuzaki 규칙/Agent 별도 보고 토큰으로 출처를 식별한다. 보고 스키마는 event_id, target_id, docker_id, severity, evidence, uncertainty다. Runtime에 등록된 대상과 Docker ID 일치를 확인하고, 증거와 불확실성 문자열을 마스킹한 후 저장한다. 동일 event_id와 동일 원본 지문은 기존 사건을 반환하고, 상이한 지문이면 409다. 같은 논리 ID와 Docker ID의 미종결 사건에 보고를 합친다.
 
 현재 자동 조치 제안 엔진은 없다. 관리자가 사건에 대응 조치를 제안하고, 범위와 의존 서비스 목록을 확인하고, 명시적으로 승인한 다음 별도 집행 API를 호출한다.
 
@@ -72,7 +72,7 @@ scope, claim, result, payload는 JSON 문자열. 시간 필드는 Unix epoch 초
 
 | 검증 | 상태 |
 |---|---|
-| Core/Ryuzaki 보고 동일 사건 통합 | 모의 API 통합 시험 통과 |
+| Ryuzaki 규칙/Agent 보고 동일 사건 통합 | 모의 API 통합 시험 통과 |
 | 승인 전 집행 거부 및 승인 후 격리 | 모의 API 통합 시험 통과 |
 | 실제 Docker 격리, 일반 시작 거부 | 실제 Docker 단일 대상 시험 통과 |
 | 4개 서비스 실행 후 Core 중단, Light 독립 승인/집행, Core 재실행 후 일반 시작 차단 | 실제 Compose smoke 시험 통과 |
@@ -88,3 +88,7 @@ scope, claim, result, payload는 JSON 문자열. 시간 필드는 Unix epoch 초
 [API 및 설정](API.md) · [Ryuzaki 문서](../ryuzaki/README.md) · [전체 구현 현황](../IMPLEMENTATION.md)
 
 [기능 및 구조 다이어그램](DIAGRAMS.md)
+
+## Rev. 3 — 보고 출처
+
+현재 Light는 `ryuzaki_rule`, `ryuzaki_agent`만 새로운 보고자로 인증한다. 각각 `LIGHT_RYUZAKI_RULE_TOKEN`, `LIGHT_RYUZAKI_TOKEN`으로 구분한다. 기존 DB의 core/ryuzaki 보고 이력은 유지하되 기존 Core 보고 토큰은 더 이상 허용하지 않는다. Light의 독립 승인·집행과 DB 구조는 변경하지 않는다. [이전 안내](../REV3.md).

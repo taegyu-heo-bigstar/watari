@@ -48,7 +48,7 @@ def create_app(path,runtime,tokens,signing_key):
 
     @app.post("/threats")
     def report(body:Report,request:Request):
-        role=authorize(request,tokens,("core","ryuzaki"))
+        role=authorize(request,tokens,("ryuzaki_rule","ryuzaki_agent"))
         b=body.model_dump()
         ident(b["event_id"]); ident(b["target_id"])
         fp=digest([role,b])

@@ -5,7 +5,7 @@
 | 문서 ID | LGT-DIA-001 |
 | 제품 버전 | v0.0.1 Development Preview |
 | 작성일 | 2026-12-15 |
-| 기준 | AS-IS 구현, [6db4289](https://github.com/taegyu-heo-bigstar/watari/commit/6db42894153536edc6ad7ce79f0934653716fb35) |
+| 기준 | AS-IS Rev. 3, 기존 검증 근거 별도 표기 |
 | 관련 문서 | [구현 현황](README.md) · [API](API.md) · [Ryuzaki 다이어그램](../ryuzaki/DIAGRAMS.md) |
 
 기능 분해 및 컴포넌트는 논리적 책임을 나타내며 현재 코드는 service.py의 create_app 내부 라우트 함수로 구현되어 있다. 별도의 PolicyEngine, IncidentManager 등의 클래스가 존재한다고 간주하지 않는다.
@@ -124,3 +124,7 @@ APPROVED와 명령의 SUCCEEDED는 동일한 상태가 아니다. 명령 결과�
 | D10 | [compose_smoke.py](../../tests/compose_smoke.py), [CI 49518549057](https://github.com/taegyu-heo-bigstar/watari/actions/runs/49518549057) |
 
 정책 엔진, 사건 종결, 자동 대응, 호스트 PID 제어는 현 구현 범위 밖이다. 문서 추가는 새 기능 구현 또는 신규 시험 수행을 의미하지 않는다.
+
+## Rev. 3 — 보고 출처
+
+현재 Light는 `ryuzaki_rule`, `ryuzaki_agent`만 새로운 보고자로 인증한다. 각각 `LIGHT_RYUZAKI_RULE_TOKEN`, `LIGHT_RYUZAKI_TOKEN`으로 구분한다. 기존 DB의 core/ryuzaki 보고 이력은 유지하되 기존 Core 보고 토큰은 더 이상 허용하지 않는다. Light의 독립 승인·집행과 DB 구조는 변경하지 않는다. [이전 안내](../REV3.md).

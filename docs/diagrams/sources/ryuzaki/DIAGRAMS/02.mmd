@@ -1,6 +1,11 @@
 flowchart TD
     R["Ryuzaki"]
-    R --> F1["F1 조사 시작"]
+    R --> RULE["RuleDetector"]
+    RULE --> RP["30초 대기 후 반복 또는 수동 poll"]
+    RULE --> Q["전체 등록 목록의 이상 상태 탐지"]
+    RULE --> OUT[("영속 규칙 보고 큐")]
+    OUT --> F33
+    R --> F1["F1 Agent 조사 시작"]
     R --> F2["F2 관측 및 판단"]
     R --> F3["F3 위협 보고"]
     R --> F4["F4 접근 제어 및 오류 처리"]

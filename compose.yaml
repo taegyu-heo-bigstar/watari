@@ -1,6 +1,6 @@
 name: watari
 services:
-  runtime:
+  watari-runtime:
     build: .
     command: ["uvicorn","runtime_controller.main:app","--host","0.0.0.0","--port","8000","--workers","1"]
     environment:
@@ -15,13 +15,12 @@ services:
     networks: [management]
     restart: "no"
     security_opt: [no-new-privileges:true]
-  core:
+  watari-core:
     build: .
     environment:
       RUNTIME_CORE_TOKEN: ${RUNTIME_CORE_TOKEN:?required}
       CORE_ADMIN_TOKEN: ${CORE_ADMIN_TOKEN:?required}
       MISA_INGEST_TOKEN: ${MISA_INGEST_TOKEN:?required}
-      LIGHT_CORE_TOKEN: ${LIGHT_CORE_TOKEN:?required}
     volumes:
       - core-db:/data
       - ./models:/models:ro
@@ -36,8 +35,8 @@ services:
     environment:
       RUNTIME_LIGHT_TOKEN: ${RUNTIME_LIGHT_TOKEN:?required}
       LIGHT_ADMIN_TOKEN: ${LIGHT_ADMIN_TOKEN:?required}
-      LIGHT_CORE_TOKEN: ${LIGHT_CORE_TOKEN:?required}
       LIGHT_RYUZAKI_TOKEN: ${LIGHT_RYUZAKI_TOKEN:?required}
+      LIGHT_RYUZAKI_RULE_TOKEN: ${LIGHT_RYUZAKI_RULE_TOKEN:?required}
       LIGHT_SIGNING_KEY: ${LIGHT_SIGNING_KEY:?required}
     volumes: [light-db:/data]
     ports: ["127.0.0.1:8101:8000"]
@@ -51,9 +50,11 @@ services:
     environment:
       RUNTIME_RYUZAKI_TOKEN: ${RUNTIME_RYUZAKI_TOKEN:?required}
       LIGHT_RYUZAKI_TOKEN: ${LIGHT_RYUZAKI_TOKEN:?required}
+      LIGHT_RYUZAKI_RULE_TOKEN: ${LIGHT_RYUZAKI_RULE_TOKEN:?required}
       RYUZAKI_ADMIN_TOKEN: ${RYUZAKI_ADMIN_TOKEN:?required}
       RYUZAKI_LOCAL_LLM_URL: ${RYUZAKI_LOCAL_LLM_URL:-}
       RYUZAKI_LOCAL_LLM_MODEL: ${RYUZAKI_LOCAL_LLM_MODEL:-}
+    volumes: [ryuzaki-db:/data]
     ports: ["127.0.0.1:8102:8000"]
     networks: [management]
     restart: "no"
@@ -66,3 +67,4 @@ volumes:
   runtime-db:
   core-db:
   light-db:
+  ryuzaki-db:

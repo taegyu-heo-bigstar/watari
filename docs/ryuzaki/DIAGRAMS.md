@@ -5,7 +5,7 @@
 | 문서 ID | RYZ-DIA-001 |
 | 제품 버전 | v0.0.1 Development Preview |
 | 작성일 | 2026-12-15 |
-| 기준 | AS-IS 구현, [6db4289](https://github.com/taegyu-heo-bigstar/watari/commit/6db42894153536edc6ad7ce79f0934653716fb35) |
+| 기준 | AS-IS Rev. 3, 기존 검증 근거 별도 표기 |
 | 관련 문서 | [구현 현황](README.md) · [API](API.md) · [Light 다이어그램](../light/DIAGRAMS.md) |
 
 Mermaid 기반 다이어그램이다. 기능 분해도와 컴포넌트도는 논리적 책임을 표현하며 실제 클래스·파일과 일대일 대응하지 않는다. 클래스 다이어그램은 현재 코드에 존재하는 주요 클래스를 사용한다. 향후 설계와 현재 구현을 혼동하지 않는다.
@@ -37,7 +37,7 @@ Ryuzaki는 Core의 관측 API를 경유하지 않고 Runtime에서 직접 읽는
 
 [Mermaid source](../diagrams/sources/ryuzaki/DIAGRAMS/03.mmd)
 
-단일 Uvicorn worker. 자체 영속 DB 및 별도 모델 컨테이너가 없다. 기본값은 휴리스틱이며, URL과 모델명 설정 시에만 LocalModelPlanner를 사용한다. poll과 수동 조사 사이를 직렬화하는 별도 작업 잠금은 현재 구현에 없다.
+단일 Uvicorn worker. 자체 영속 규칙 보고 DB를 사용한다. 별도 모델 컨테이너는 없다. 기본값은 휴리스틱이며, URL과 모델명 설정 시에만 LocalModelPlanner를 사용한다. Agent 자동/수동 조사 사이의 별도 잠금은 없으며 규칙 자동/수동 poll은 RuleDetector 잠금으로 직렬화한다.
 
 ## RYZ-D04. 클래스 다이어그램
 
@@ -45,7 +45,7 @@ Ryuzaki는 Core의 관측 API를 경유하지 않고 Runtime에서 직접 읽는
 
 [Mermaid source](../diagrams/sources/ryuzaki/DIAGRAMS/04.mmd)
 
-default_planner는 별도 클래스가 아닌 Investigator의 정적 메서드다. 관측 도구 클래스나 독립 보고 큐는 아직 없다.
+default_planner는 별도 클래스가 아닌 Investigator의 정적 메서드다. 관측 도구 클래스나 Agent 전용 영속 보고 큐는 아직 없다.
 
 ## RYZ-D05. 조사 알고리즘 / 활동 다이어그램
 
@@ -69,7 +69,7 @@ default_planner는 별도 클래스가 아닌 Investigator의 정적 메서드�
 
 [Mermaid source](../diagrams/sources/ryuzaki/DIAGRAMS/07.mmd)
 
-네트워크 ID와 원시 로그는 모델 입력에 포함하지 않는다. 모델에게 토큰이나 Docker 제어 권한을 전달하지 않는다. 응답을 신뢰하지 않으며 코드에서 action을 검사한다. URL 허용 목록 자체가 네트워크 격리를 보장하지 않는다. 영속 보고 큐 및 장기 기억은 미구현.
+네트워크 ID와 원시 로그는 모델 입력에 포함하지 않는다. 모델에게 토큰이나 Docker 제어 권한을 전달하지 않는다. 응답을 신뢰하지 않으며 코드에서 action을 검사한다. URL 허용 목록 자체가 네트워크 격리를 보장하지 않는다. Agent 영속 보고 큐 및 장기 기억은 미구현.
 
 ## RYZ-D08. 논리적 조사 상태도
 
@@ -88,3 +88,7 @@ default_planner는 별도 클래스가 아닌 Investigator의 정적 메서드�
 | 실행 및 시험 근거 | [CI 49518549057](https://github.com/taegyu-heo-bigstar/watari/actions/runs/49518549057) |
 
 실제 LLM, 공격 탐지 정확도, 장기 기억 및 복수 관측 도구는 미검증 또는 미구현이다. 다이어그램은 현재 코드 설명용이며 새로운 기능을 구현하거나 기존 SRS를 변경하지 않는다.
+
+## Rev. 3 — 규칙 기반 탐지 추가
+
+RuleDetector (`ryuzaki/rules.py`)는 전체 등록 목록에서 격리 대상 제외 후 dead/restarting/unknown을 탐지한다. 모델이나 Agent를 호출하지 않는다. 규칙 루프는 완료 후 30초 대기, Agent 루프는 완료 후 60초 대기한다. `POST /monitor/poll`은 8102에서 Ryuzaki 관리자 토큰으로 실행한다. 동시 규칙 검사 시 409. 규칙 보고는 `ryuzaki.db`의 pending_reports에 저장하고 `LIGHT_RYUZAKI_RULE_TOKEN`으로 전달한다. Agent는 기존 `LIGHT_RYUZAKI_TOKEN`을 사용한다. 규칙 큐는 전송 실패 후 재시도하고 재시작에도 유지된다. Agent 큐는 여전히 휘발성이다. 두 루프 모두 Core와 독립이나 Ryuzaki 서비스 자체 중단 시 모두 중단된다. [이전 안내](../REV3.md).

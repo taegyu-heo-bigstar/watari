@@ -4,9 +4,8 @@ flowchart LR
         C["Watari Core"]
         R["Ryuzaki"]
         L["Light"]
-        T["Runtime Controller"]
-        C -->|"정적 위협 보고"| L
-        R -->|"동적 위협 보고"| L
+        T["Watari Runtime"]
+        R -->|"규칙 및 Agent 보고"| L
         C -->|"일반 운영 제어"| T
         L -->|"승인된 보안 집행 요청"| T
         R -->|"읽기 전용 관측"| T

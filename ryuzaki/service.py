@@ -84,7 +84,7 @@ class Investigator:
         report=self.light.call("POST","/threats",event)
         return {"target_id":sid,"report":report,"observations":len(observations)}
 
-def create_app(investigator,token):
+def create_app(investigator,token,rules):
     app=FastAPI(title="Ryuzaki",version="0.0.1")
     @app.get("/health")
     def health():
@@ -93,4 +93,8 @@ def create_app(investigator,token):
     def investigate(sid:str,request:Request):
         authorize(request,{"admin":token},("admin",))
         return investigator.investigate(sid)
+    @app.post("/monitor/poll")
+    def rule_poll(request:Request):
+        authorize(request,{"admin":token},("admin",))
+        return rules.poll()
     return app

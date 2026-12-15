@@ -1,5 +1,12 @@
 classDiagram
     direction LR
+    class RuleDetector {
+        +db
+        +runtime
+        +light
+        +poll()
+        +flush()
+    }
     class Investigator {
         +runtime
         +light
@@ -24,3 +31,5 @@ classDiagram
     Investigator --> Client : light client
     Investigator ..> LocalModelPlanner : optional callable
     FastAPI ..> Investigator : route closure
+    FastAPI ..> RuleDetector : rule poll route
+    RuleDetector --> Client : runtime / light

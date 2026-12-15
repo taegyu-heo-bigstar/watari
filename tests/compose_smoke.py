@@ -38,7 +38,19 @@ def main():
     try:
         result=call(8100,core,"POST","/instances",{"service_id":sid,"docker_id":did,"service_type":"ringo","command_id":"register"})
         assert result["status"]=="SUCCEEDED",result
-        cli("docker","compose","stop","core")
+        cli("docker","compose","stop","watari-core")
+        # Ryuzaki rule endpoint remains available with Core stopped.
+        for attempt in range(20):
+            scan=httpx.post("http://127.0.0.1:8102/monitor/poll",
+                headers={"Authorization":"Bearer "+os.environ["RYUZAKI_ADMIN_TOKEN"]},
+                timeout=75,trust_env=False)
+            if scan.status_code==200:
+                assert scan.json()["ok"]
+                break
+            assert scan.status_code==409,scan.text
+            time.sleep(1)
+        else:
+            raise AssertionError("rule detector remained busy")
         report=call(8101,source,"POST","/threats",{"event_id":"compose-smoke","target_id":sid,
                     "docker_id":did,"severity":"medium","evidence":"disposable CI fixture","uncertainty":"test-only"})
         action=call(8101,light,"POST","/incidents/"+report["incident_id"]+"/actions",{"operation":"quarantine"})
@@ -48,7 +60,7 @@ def main():
         result=call(8101,light,"POST","/actions/"+aid+"/execute")
         assert result["status"]=="SUCCEEDED",result
         assert cli("docker","inspect","-f","{{.State.Status}}",did)=="exited"
-        cli("docker","compose","start","core")
+        cli("docker","compose","start","watari-core")
         ready(8100)
         call(8100,core,"POST","/instances/"+sid+"/start",{"command_id":"blocked"},expected=409)
         print("PASS: four service processes, Core-offline Light approval and Docker stop, restart prevention")

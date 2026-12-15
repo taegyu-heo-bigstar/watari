@@ -1,8 +1,8 @@
 # Watari v0.0.1 — implementation preview
 
-This is an initial implementation, not production-ready or full Rev.2 conformance.
+This is an initial implementation, not production-ready or full Rev.3 conformance.
 
-Implemented: independent FastAPI Core, Light, Ryuzaki, Runtime services; SQLite per service; role-token authorization; registered exact container identity with management labels; normal lifecycle; explicit approved Light quarantine/stop/release and limited labeled Docker network disconnect; command fingerprint and audit; basic model registry and analysis metadata deletion; periodic fixed status rules; bounded read-only Ryuzaki heuristic plus opt-in local-model planner; opt-in JSON connection configuration and health fingerprint contract. Only Runtime mounts Docker socket.
+Implemented: independent FastAPI Core, Light, Ryuzaki, Runtime services; SQLite per service (including Ryuzaki rule outbox); role-token authorization; registered exact container identity with management labels; normal lifecycle; explicit approved Light quarantine/stop/release and limited labeled Docker network disconnect; command fingerprint and audit; basic model registry and analysis metadata deletion; Ryuzaki's independent periodic fixed status rules with persistent report queue; bounded read-only Ryuzaki heuristic plus opt-in local-model planner; opt-in JSON connection configuration and health fingerprint contract. Only Runtime mounts Docker socket.
 
 Limitations: Ryuzaki defaults to a heuristic planner. Optional local Ollama-compatible planner uses only structured telemetry and validated observe/report/finish actions; a live model has not been tested. full policy management, browser GUI (FastAPI docs/API only), fine-grained process detection/host PID actions, comprehensive logs/events/CPU rules, backup/restore, complete schema and all AT-01~26 not implemented. Configuration changes require a compatible application, a directory mount and observed health fingerprint. Existing Ringo/Misa require managed integration; never treat registration alone as application-level compatibility. Docker access is high privilege; Docker root/CLI outside Watari bypasses enforcement. Restart policy must be no on managed targets. Secrets must be unique; use only private management network and loopback-published API. Do not use with untrusted containers. No arbitrary shell, network-wide scan, or autonomous security actions. Release does not start the target.
 
@@ -31,3 +31,7 @@ CI runs simulated API integration, disposable Docker lifecycle, and four-service
 - Ringo private RTSP mode: https://github.com/taegyu-heo-bigstar/ringo/blob/dev/docs/WATARI-INTEGRATION.md
 
 These are opt-in previews. Existing standalone modes unchanged. For an actual end-to-end run, prepare the shared private network and warm Eyes with model weights, then create the managed Misa and register full Docker IDs. Ringo registration currently manages its gateway only, not the full Compose group. Live video, multi-client model performance and full acceptance tests remain unverified. Local-model planner requires explicitly provisioned private Ollama-compatible server reachable from Ryuzaki; no external model endpoint is enabled by default.
+
+## Rev. 3
+
+Watari Core and Watari Runtime remain separate Compose services (`watari-core`, `watari-runtime`). Ryuzaki owns both threat-detection paths. `POST /monitor/poll` is moved from Core (8100) to Ryuzaki (8102). The new `LIGHT_RYUZAKI_RULE_TOKEN` replaces the obsolete `LIGHT_CORE_TOKEN`; existing agent report token `LIGHT_RYUZAKI_TOKEN` is retained. Read [REV3.md](REV3.md) before upgrading. Rule detection still checks dead/restarting/unknown; additional detection rules remain future work.

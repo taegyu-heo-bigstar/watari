@@ -9,10 +9,9 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS models(id TEXT, version TEXT, path TEXT, sha256 TEXT, PRIMARY KEY(id,version));
 CREATE TABLE IF NOT EXISTS analysis_events(event_id TEXT PRIMARY KEY, camera_id TEXT NOT NULL, fingerprint TEXT NOT NULL, summary TEXT NOT NULL, at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY, operation TEXT NOT NULL, result TEXT NOT NULL, at INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS pending_reports(event_id TEXT PRIMARY KEY, payload TEXT NOT NULL, delivered INTEGER NOT NULL DEFAULT 0);
 """
 
-def create_app(path,runtime,light,tokens,model_root="/models"):
+def create_app(path,runtime,tokens,model_root="/models"):
     app=FastAPI(title="Watari Core",version="0.0.1")
     db=DB(path,SCHEMA)
     lock=threading.RLock()
@@ -146,34 +145,4 @@ def create_app(path,runtime,light,tokens,model_root="/models"):
         admin(request)
         return {"data":db.all("SELECT * FROM audit ORDER BY id DESC LIMIT 1000")}
 
-    def poll():
-        # Fixed rules over structured observations only. No arbitrary shell or raw logs.
-        for row in runtime.call("GET","/instances"):
-            if row["quarantined"]:
-                continue
-            status=row["actual"]["status"]
-            if status not in ("dead","restarting","unknown"):
-                continue
-            event={"event_id":digest([row["docker_id"],status,now()//300]),
-                   "target_id":row["service_id"],"docker_id":row["docker_id"],
-                   "severity":"medium","evidence":f"Observed status: {status}",
-                   "uncertainty":"May be an ordinary operational failure; investigate."}
-            with db.tx() as c:
-                c.execute("INSERT OR IGNORE INTO pending_reports(event_id,payload) VALUES(?,?)",
-                          (event["event_id"],canonical(event)))
-        for p in db.all("SELECT * FROM pending_reports WHERE delivered=0 LIMIT 50"):
-            try:
-                light.call("POST","/threats",json.loads(p["payload"]))
-            except HTTPException:
-                continue
-            with db.tx() as c:
-                c.execute("UPDATE pending_reports SET delivered=1 WHERE event_id=?",(p["event_id"],))
-        return {"ok":True}
-
-    @app.post("/monitor/poll")
-    def monitor(request:Request):
-        admin(request)
-        return poll()
-
-    app.state.poll=poll
     return app

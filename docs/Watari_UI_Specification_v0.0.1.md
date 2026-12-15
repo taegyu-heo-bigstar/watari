@@ -4,7 +4,7 @@
 |---|---|
 | 문서 ID | WATARI-UI-001 |
 | 제품 버전 | 0.0.1 (MVP) |
-| 문서 개정 | Rev. 2 |
+| 문서 개정 | Rev. 3 |
 | 작성일 | 2026-12-15 |
 | 상태 | 설계 초안; 구현 및 시험 미수행 |
 
@@ -29,7 +29,7 @@ Core 관리자 웹은 운영·통합 조회 중심, Light는 별도 인증 및 �
 | UI-007 | Core P0 | 모델 ID/버전/경로/해시 등록·조회; 파일 업로드/삭제 금지 |
 | UI-008 | Core P0 | 운영/데이터 감사 통합 조회, 출처/명령 ID/시각/결과; 수정·삭제 없음 |
 | UI-009 | Core P1 | 분석 이벤트 검색, 선택/전체 메타데이터 삭제 범위·건수 확인; 감사 보존 |
-| UI-010 | Core P1 | 규칙 감시·Ryuzaki 보고 읽기, 출처·근거·불확실성·심각도 표시 |
+| UI-010 | Core P1 | Ryuzaki 규칙·Agent 보고 읽기, 출처·근거·불확실성·심각도 표시 |
 | UI-011 | Light P1 | 사건·위협 검토, 조치 및 정확한 대상/영향 확인, 관리자 승인·반려 |
 | UI-012 | Light P1 | 열린 격리, 실제 실행/네트워크 상태, 결과/실패 사유, 복구 검토·해제 승인 |
 | UI-013 | Light P1 | 독립 로그인, 권한/만료, Runtime 연결 상태; Core 없는 직접 접근 |
@@ -54,7 +54,7 @@ eyes-01      Eyes       RUNNING    HEALTHY      NORMAL
 LIGHT / 사건 검토                         [로그아웃]
 Core: OFFLINE   Runtime: ONLINE   Light: ONLINE
 INC-001   대상 misa-02 / Docker ID 전체 보기
-보고 출처: CORE_RULE, RYUZAKI_AGENT
+보고 출처: RYUZAKI_RULE, RYUZAKI_AGENT
 근거/관측 시각 / 불확실성 / 관련 보고 / 정책 버전
 제안 조치: 격리 후 컨테이너 중지
 옵션: 승인된 전용 네트워크 차단 (네트워크 ID 및 영향)
@@ -75,8 +75,8 @@ MD-01 등록 대상/ID 확인, MD-02 제어 및 소비자 영향 확인, MD-03 �
 |---|---|
 | Core OFFLINE | Core 조작 불가; Light 직접 URL 안내(사전 운영 안내 포함) |
 | Runtime OFFLINE | 양쪽 실제 집행 불가, 접수/미확인/실패 구분; 성공 표시 금지 |
-| Light OFFLINE | Core 운영/정적 감시 지속 가능, 보안 승인/집행 불가, 기존 격리 유지 |
-| Ryuzaki OFFLINE | 동적 분석 불가, 규칙 감시 지속 |
+| Light OFFLINE | Core 운영 및 Ryuzaki 탐지 지속 가능, 보안 승인/집행 불가, 기존 격리 유지 |
+| Ryuzaki OFFLINE | 규칙 및 Agent 감시 불가; Light 기존 사건 대응 가능 |
 | QUARANTINED+RUNNING | 중지 실패/미확인 경고, 일반 시작/재시작/연결 변경 비활성 |
 | 명령 응답 유실 | 명령 ID로 조회, 무조건 재전송 금지 |
 | 연결 해제 | 정지 및 필수 미할당 표시, 미할당 시작 거부 |
@@ -97,3 +97,7 @@ UIT-01~14: 로그인, 대시보드/장애, 등록, 제어, 연결 변경, Eyes �
 - SQLite FK: https://www.sqlite.org/foreignkeys.html
 - NIST SP 800-61r3: https://csrc.nist.gov/pubs/sp/800/61/r3/final (탐지·대응·복구 책임 분리의 참고, 준수 인증 아님)
 - OWASP Agentic AI: https://genai.owasp.org/ (에이전트 최소 권한 참고)
+
+## Rev. 3 책임 변경
+
+Watari는 관리 계층(watari-core)과 권한 제한 실행 계층(watari-runtime)을 소유한다. Runtime Controller는 Watari Runtime의 기술적 역할명이다. Core는 운영 상태 조회·연결·데이터 관리를 유지하되 위협 탐지 및 보고 권한을 갖지 않는다. Ryuzaki가 RuleDetector(30초 대기 후 반복, 전체 등록 목록)와 Investigator(60초 대기 후 반복, 앞 20개)를 서로 다른 작업 루프에서 실행한다. 둘은 Runtime의 읽기 API와 별도 Light 보고 토큰을 사용하며, 규칙 큐는 ryuzaki.db에 저장된다. 출처는 ryuzaki_rule / ryuzaki_agent이며 기존 보고 이력의 core / ryuzaki는 변경하지 않는다. 전체 Ryuzaki 중단 시 두 탐지가 모두 중단되지만 Agent/LLM 장애가 규칙 루프를 직접 중단시키지 않는다. Light의 Core 독립 집행 및 Runtime 단독 Docker Socket은 유지한다. 기존 요구사항 ID는 추적성 보존을 위해 유지한다. 이 문서는 목표 설계이며 미구현 기능은 [구현 현황](IMPLEMENTATION.md) 참조.

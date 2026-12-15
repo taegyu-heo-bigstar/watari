@@ -1,14 +1,14 @@
 flowchart LR
     A["관리자"] -->|"수동 조사 POST"| R
     subgraph W["Watari 배포 환경"]
-        C["Watari Core<br/>규칙 기반 감시"]
-        R["Ryuzaki<br/>읽기 전용 위협 조사"]
+        C["Watari Core<br/>운영 관리"]
+        R["Ryuzaki<br/>규칙 및 Agent 위협 탐지"]
         L["Light<br/>사건 관리 및 대응"]
-        T["Runtime Controller"]
+        T["Watari Runtime"]
         R -->|"등록·상태·관측 GET"| T
         T -->|"구조화 관측 결과"| R
-        R -->|"위협 보고 POST"| L
-        C -->|"정적 위협 보고"| L
+        R -->|"규칙 및 Agent 보고 POST"| L
+        C -->|"일반 운영 제어"| T
         L -->|"승인된 보안 조치"| T
     end
     R -->|"선택적 모델 질의"| O["별도 Ollama 호환 서버"]

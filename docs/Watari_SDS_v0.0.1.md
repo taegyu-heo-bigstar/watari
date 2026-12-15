@@ -4,7 +4,7 @@
 |---|---|
 | 문서 ID | WATARI-SDS-001 |
 | 제품 버전 | 0.0.1 (MVP) |
-| 문서 개정 | Rev. 2 |
+| 문서 개정 | Rev. 3 |
 | 작성일 | 2026-12-15 |
 | 상태 | 설계 초안; 구현 및 시험 미수행 |
 
@@ -15,7 +15,7 @@
 
 [Mermaid source](diagrams/sources/Watari_SDS_v0.0.1/01.mmd)
 
-Runtime Controller는 Core 내부 라이브러리가 아닌 별도 프로세스·컨테이너·API·영속 볼륨이다. Watari repo 내 유지. Light는 자체 Incident/Policy/Approval/Response 모듈과 별도 최소 승인 UI/API를 가지며 Core의 브라우저 UI는 선택적 통합 뷰이다. Core 중단 시 승인 화면은 직접 Light 주소로 접근한다. Controller 및 Light는 Core 시작 의존성을 두지 않는다.
+Watari Runtime는 Core 내부 라이브러리가 아닌 별도 프로세스·컨테이너·API·영속 볼륨이다. Watari repo 내 유지. Light는 자체 Incident/Policy/Approval/Response 모듈과 별도 최소 승인 UI/API를 가지며 Core의 브라우저 UI는 선택적 통합 뷰이다. Core 중단 시 승인 화면은 직접 Light 주소로 접근한다. Controller 및 Light는 Core 시작 의존성을 두지 않는다.
 
 ## 2. 모듈 및 클래스
 
@@ -36,7 +36,7 @@ Runtime Controller는 Core 내부 라이브러리가 아닌 별도 프로세스�
 | DS-13 | Ryuzaki Agent | 제한 읽기 도구·가설·보고 |
 | DS-14 | Light Policy/Approval/Response | 정책 버전·대상·승인·명령·검증·복구 |
 | DS-15 | Misa/Eyes Contract | 공유 추론/헬스 |
-| DS-16 | Core RuleMonitor | 관측·시간창 규칙·보고 |
+| DS-16 | Ryuzaki RuleDetector | 관측·시간창 규칙·보고 |
 | DS-17 | Runtime ConnectionController | 정상 연결 해제/재할당 |
 | DS-18 | Core AnalysisDeletion | 분석 데이터 삭제+감사 |
 | DS-19 | Runtime MutationGate/CommandLedger | 단일 변경 직렬화·지문·실행 이력 |
@@ -54,12 +54,13 @@ Runtime Controller는 Core 내부 라이브러리가 아닌 별도 프로세스�
 | Core | GET/POST /instances; GET/DELETE /instances/{id}; POST /instances/{id}/{start,stop,restart} | 관리자; Runtime 호출 대행 |
 | Core | GET/PUT/DELETE /connections/{misa_id} | 관리자 |
 | Core | GET/POST /models; GET/POST /events/analysis; POST /events/analysis/delete | 관리자 또는 등록 Misa의 제한 제출 |
-| Core | GET /audit; GET /observations | 관리자, 제한 Ryuzaki 조회 |
+| Core | GET /audit | 관리자 |
+| Ryuzaki | POST /monitor/poll; POST /investigate/{sid} | Ryuzaki 관리자 |
 | Runtime | GET/POST /instances; GET/DELETE /instances/{id} | Core; 조회는 Light/Ryuzaki 제한 |
 | Runtime | POST /instances/{id}/{start,stop,restart}; PUT/DELETE /connections/{misa_id} | Core만 |
 | Runtime | GET /connections; GET /observations/{id}; GET /commands/{id}; GET /quarantines | 역할별 허용 대상/필드 |
 | Runtime | POST /security/quarantine; POST /security/disconnect; POST /security/release | Light만; 승인 증표 필수 |
-| Light | POST /threats | Core, Ryuzaki |
+| Light | POST /threats | Ryuzaki Rule, Ryuzaki Agent |
 | Light | GET /incidents; GET /incidents/{id}; GET/POST /policies | 관리자 |
 | Light | POST /actions/{id}/approve; POST /actions/{id}/reject; POST /actions/{id}/execute | 직접 인증된 관리자; 서버 정책 검사 |
 | Light | GET /actions/{id}; POST /incidents/{id}/recovery-review | 관리자 |
@@ -74,16 +75,16 @@ Eyes: POST /infer, GET /health,/metrics,/models. 구체 경로/스키마는 Ring
 - 단일 Controller worker와 전역 MutationGate로 등록/해제, 설정 변경, 시작/중지/재시작 및 격리를 직렬화한다. 보안 요청 우선 처리하되 이미 수행 중인 Docker 호출의 즉시 선점을 보장하지 않는다. 격리 영속 커밋 이후 일반 시작/재시작/연결 변경/재등록을 거부한다. 일반 중지 및 조회 정책은 허용 범위 내 유지한다.
 - 운영 시작/재시작: 정확한 Docker ID 재확인→등록/격리/연결/의존성 검사→명령 원장 ACCEPTED 영속→Docker 호출→inspect 실제 확인→결과 저장. 실행 명령 성공과 앱 헬스는 분리한다. Eyes 중지/재시작은 목표·검증 연결 양쪽의 활성/미확인 소비자 검사.
 - 연결 변경: 허용 설정 경로와 호환성 검증→백업→목표 PENDING→원자 파일 교체→해당 Misa 재시작→실제 연결 확인→APPLIED 또는 실패 및 제한 복원 시도. 연결 해제는 먼저 대상 Misa 중지 확인, 선택 필드 해제 후 설정 확인, DISCONNECTED; 미할당 시작 거부.
-- Light 사건: 인증된 보고를 저장/중복 제거→사건 연결→정책 및 영향 검토→명시적 관리자 승인/반려→승인 범위에 묶인 요청을 Runtime에 직접 전송→명령 상태 조회 및 별도 실제 관측→결과 기록→복구 검토. Core/Ryuzaki 보고는 명령이 아니며 직접 집행 불가.
+- Light 사건: 인증된 보고를 저장/중복 제거→사건 연결→정책 및 영향 검토→명시적 관리자 승인/반려→승인 범위에 묶인 요청을 Runtime에 직접 전송→명령 상태 조회 및 별도 실제 관측→결과 기록→복구 검토. Ryuzaki 규칙/Agent 보고는 명령이 아니며 직접 집행 불가.
 - Runtime 격리: 인가/증표/대상/현재 버전 검증→열린 격리 및 명령 원장을 단일 트랜잭션으로 영속→중지→필요한 경우 승인된 전용 네트워크만 해제→inspect로 실제 상태 검증→SUCCEEDED/FAILED/UNKNOWN. 중지/차단 실패에도 격리 정책 유지. QUARANTINED+RUNNING은 실패 또는 미확인이다. 보안 대응은 활성 Eyes의 일반 중지 보호보다 우선하되 영향받는 Misa를 승인에 포함한다.
 - 해제: Light의 원인 제거 검토 및 별도 승인→Runtime이 동일 격리 및 대상 검사→필요한 승인된 연결 복구 확인→격리 닫기. 자동 시작 없음. 일반 시작 시 별도 관리자 명령 및 필수 연결 확인. 네트워크 변경이 필요한 경우 미리 승인된 복구 범위만 적용, 실패 시 격리 유지.
 - 장애: Docker 호출과 DB 트랜잭션은 하나의 원자 작업이 아니다. 응답 유실/재시작 후 원장의 미완료 상태를 inspect로 대조하고 확인 불가 시 UNKNOWN; 무조건 재실행 금지. 권위 DB 오류/복구 미완료 시 변경 명령 fail-closed. Light는 동일 command_id로 상태 조회/제한 재시도하고 Core 장애와 Controller 장애를 구분한다.
 
 ## 5. 데이터/관측 설계
 
-runtime.db: 등록, 연결, 격리, 명령 원장, 실행 감사. watari.db: 모델, Eyes 모델 메타데이터, 분석 이벤트, 데이터 감사. light.db: 위협, 사건, 정책, 보안 조치. ERD 참조. DB 간 직접 쓰기·분산 FK 금지, UUID/정확한 Docker ID·version 스냅샷으로 참조하고 재검증한다. 각 DB 단일 소유, FK ON, 유한 busy_timeout, 번호 SQL migration, 파라미터 바인딩. DB별 백업과 복원 후 참조/격리/실제 상태 대조. 분석 삭제는 Core에서 승인 범위/건수 검증 및 단일 DB 트랜잭션으로 기록; 감사/격리/사건·모델 파일 보존.
+runtime.db: 등록, 연결, 격리, 명령 원장, 실행 감사. watari.db: 모델, Eyes 모델 메타데이터, 분석 이벤트, 데이터 감사. light.db: 위협, 사건, 정책, 보안 조치. ryuzaki.db: 규칙 탐지 보고의 영속 전송 큐. ERD 참조. DB 간 직접 쓰기·분산 FK 금지, UUID/정확한 Docker ID·version 스냅샷으로 참조하고 재검증한다. 각 DB 단일 소유, FK ON, 유한 busy_timeout, 번호 SQL migration, 파라미터 바인딩. DB별 백업과 복원 후 참조/격리/실제 상태 대조. 분석 삭제는 Core에서 승인 범위/건수 검증 및 단일 DB 트랜잭션으로 기록; 감사/격리/사건·모델 파일 보존.
 
-RuleMonitor는 제한된 Runtime inspect/stats/top/events/logs를 사용, 규칙 버전/시간창/증거를 Light에 전달. Docker events 누락 시 재조회, 이상/정상/미확인 구별. Ryuzaki는 Core 또는 허용 Runtime 읽기 도구를 선택하며 입력/출력은 비신뢰, 임의 셸과 URL 요청 금지, 도구/시간/데이터 크기 예산, 비밀 마스킹, 외부 전송 기본 비활성. 모델·Agent 프레임워크 TBD. Light는 자체 조회로 결과를 확인하고 모델 confidence만으로 집행하지 않는다.
+RuleMonitor는 제한된 Runtime inspect/stats/top/events/logs를 사용, 규칙 버전/시간창/증거를 Light에 전달. Docker events 누락 시 재조회, 이상/정상/미확인 구별. Ryuzaki는 Watari Runtime의 허용 읽기 도구를 선택하며 입력/출력은 비신뢰, 임의 셸과 URL 요청 금지, 도구/시간/데이터 크기 예산, 비밀 마스킹, 외부 전송 기본 비활성. 모델·Agent 프레임워크 TBD. Light는 자체 조회로 결과를 확인하고 모델 confidence만으로 집행하지 않는다.
 
 ## 6. 기술 및 배포 구조
 
@@ -111,7 +112,7 @@ watari/
 
 P0: 연동 확인→Controller 인증/원장/등록/제어→Core UI/모델/연결→AT-01~07,11,12,15~17. P1: 규칙·Agent→Light 사건/승인→Controller 격리/해제/차단→분석 삭제/백업→AT-08~10,13~14,18~26. 전체 회귀 필요.
 
-ADR-01 단일 호스트, ADR-02 정적 자원, ADR-03 수동 할당, ADR-04 세 DB의 독립 소유(신규), ADR-05 Runtime 전역 직렬화(이전 Core에서 이동), ADR-06 독립 Light 승인 UI(신규), ADR-07 허용된 컨테이너/네트워크 범위, ADR-08 Socket Controller 단독(변경), ADR-09 AI 읽기 전용, ADR-10 Core 장애 독립 집행. Controller 단일 장애·고권한, DB 간 일관성, 외부 CLI 우회 위험 수용. 구현 전 실제 Ringo/Misa 설정/프로토콜 및 인증/네트워크 복구 계약 검증 필요.
+ADR-01 단일 호스트, ADR-02 정적 자원, ADR-03 수동 할당, ADR-04 네 DB의 독립 소유(신규), ADR-05 Runtime 전역 직렬화(이전 Core에서 이동), ADR-06 독립 Light 승인 UI(신규), ADR-07 허용된 컨테이너/네트워크 범위, ADR-08 Socket Controller 단독(변경), ADR-09 AI 읽기 전용, ADR-10 Core 장애 독립 집행. Controller 단일 장애·고권한, DB 간 일관성, 외부 CLI 우회 위험 수용. 구현 전 실제 Ringo/Misa 설정/프로토콜 및 인증/네트워크 복구 계약 검증 필요.
 
 ## 기술 근거
 
@@ -122,3 +123,7 @@ ADR-01 단일 호스트, ADR-02 정적 자원, ADR-03 수동 할당, ADR-04 세 
 - SQLite FK: https://www.sqlite.org/foreignkeys.html
 - NIST SP 800-61r3: https://csrc.nist.gov/pubs/sp/800/61/r3/final (탐지·대응·복구 책임 분리의 참고, 준수 인증 아님)
 - OWASP Agentic AI: https://genai.owasp.org/ (에이전트 최소 권한 참고)
+
+## Rev. 3 책임 변경
+
+Watari는 관리 계층(watari-core)과 권한 제한 실행 계층(watari-runtime)을 소유한다. Runtime Controller는 Watari Runtime의 기술적 역할명이다. Core는 운영 상태 조회·연결·데이터 관리를 유지하되 위협 탐지 및 보고 권한을 갖지 않는다. Ryuzaki가 RuleDetector(30초 대기 후 반복, 전체 등록 목록)와 Investigator(60초 대기 후 반복, 앞 20개)를 서로 다른 작업 루프에서 실행한다. 둘은 Runtime의 읽기 API와 별도 Light 보고 토큰을 사용하며, 규칙 큐는 ryuzaki.db에 저장된다. 출처는 ryuzaki_rule / ryuzaki_agent이며 기존 보고 이력의 core / ryuzaki는 변경하지 않는다. 전체 Ryuzaki 중단 시 두 탐지가 모두 중단되지만 Agent/LLM 장애가 규칙 루프를 직접 중단시키지 않는다. Light의 Core 독립 집행 및 Runtime 단독 Docker Socket은 유지한다. 기존 요구사항 ID는 추적성 보존을 위해 유지한다. 이 문서는 목표 설계이며 미구현 기능은 [구현 현황](IMPLEMENTATION.md) 참조.
