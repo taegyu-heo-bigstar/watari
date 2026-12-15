@@ -1,0 +1,59 @@
+"""Opt-in disposable CI: four actual services, Runtime socket, Core-offline Light execution."""
+import json
+import os
+import subprocess
+import time
+from uuid import uuid4
+import httpx
+
+def cli(*args):
+    return subprocess.check_output(args,text=True).strip()
+
+def call(port,token,method,path,body=None,expected=200):
+    response=httpx.request(method,f"http://127.0.0.1:{port}"+path,json=body,timeout=75,
+        headers={"Authorization":"Bearer "+token},trust_env=False)
+    assert response.status_code==expected,(method,path,response.status_code,response.text)
+    return response.json()
+
+def ready(port):
+    for _ in range(40):
+        try:
+            if httpx.get(f"http://127.0.0.1:{port}/health",timeout=2,trust_env=False).status_code==200:
+                return
+        except httpx.RequestError:
+            pass
+        time.sleep(1)
+    raise AssertionError(f"service on {port} not ready")
+
+def main():
+    for p in (8100,8101,8102):
+        ready(p)
+    core=os.environ["CORE_ADMIN_TOKEN"]
+    light=os.environ["LIGHT_ADMIN_TOKEN"]
+    source=os.environ["LIGHT_RYUZAKI_TOKEN"]
+    sid="watari-smoke-"+uuid4().hex[:10]
+    did=cli("docker","run","-d","--network","none","--restart","no",
+            "--label","watari.managed=true","--label","watari.service_id="+sid,
+            "--label","watari.service_type=ringo","alpine:3.20","sleep","180")
+    try:
+        result=call(8100,core,"POST","/instances",{"service_id":sid,"docker_id":did,"service_type":"ringo","command_id":"register"})
+        assert result["status"]=="SUCCEEDED",result
+        cli("docker","compose","stop","core")
+        report=call(8101,source,"POST","/threats",{"event_id":"compose-smoke","target_id":sid,
+                    "docker_id":did,"severity":"medium","evidence":"disposable CI fixture","uncertainty":"test-only"})
+        action=call(8101,light,"POST","/incidents/"+report["incident_id"]+"/actions",{"operation":"quarantine"})
+        aid=action["action_id"]
+        call(8101,light,"POST","/actions/"+aid+"/execute",expected=409)
+        call(8101,light,"POST","/actions/"+aid+"/approve",{"confirm":True})
+        result=call(8101,light,"POST","/actions/"+aid+"/execute")
+        assert result["status"]=="SUCCEEDED",result
+        assert cli("docker","inspect","-f","{{.State.Status}}",did)=="exited"
+        cli("docker","compose","start","core")
+        ready(8100)
+        call(8100,core,"POST","/instances/"+sid+"/start",{"command_id":"blocked"},expected=409)
+        print("PASS: four service processes, Core-offline Light approval and Docker stop, restart prevention")
+    finally:
+        cli("docker","rm","-f",did)
+
+if __name__=="__main__":
+    main()

@@ -52,6 +52,8 @@ services:
       RUNTIME_RYUZAKI_TOKEN: ${RUNTIME_RYUZAKI_TOKEN:?required}
       LIGHT_RYUZAKI_TOKEN: ${LIGHT_RYUZAKI_TOKEN:?required}
       RYUZAKI_ADMIN_TOKEN: ${RYUZAKI_ADMIN_TOKEN:?required}
+      RYUZAKI_LOCAL_LLM_URL: ${RYUZAKI_LOCAL_LLM_URL:-}
+      RYUZAKI_LOCAL_LLM_MODEL: ${RYUZAKI_LOCAL_LLM_MODEL:-}
     ports: ["127.0.0.1:8102:8000"]
     networks: [management]
     restart: "no"

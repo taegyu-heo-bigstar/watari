@@ -2,9 +2,9 @@
 
 This is an initial implementation, not production-ready or full Rev.2 conformance.
 
-Implemented: independent FastAPI Core, Light, Ryuzaki, Runtime services; SQLite per service; role-token authorization; registered exact container identity with management labels; normal lifecycle; explicit approved Light quarantine/stop/release and limited labeled Docker network disconnect; command fingerprint and audit; basic model registry and analysis metadata deletion; periodic fixed status rules; bounded read-only Ryuzaki heuristic; opt-in JSON connection configuration and health fingerprint contract. Only Runtime mounts Docker socket.
+Implemented: independent FastAPI Core, Light, Ryuzaki, Runtime services; SQLite per service; role-token authorization; registered exact container identity with management labels; normal lifecycle; explicit approved Light quarantine/stop/release and limited labeled Docker network disconnect; command fingerprint and audit; basic model registry and analysis metadata deletion; periodic fixed status rules; bounded read-only Ryuzaki heuristic plus opt-in local-model planner; opt-in JSON connection configuration and health fingerprint contract. Only Runtime mounts Docker socket.
 
-Limitations: Ryuzaki is currently a heuristic planner, not a deployed LLM agent; full policy management, browser GUI (FastAPI docs/API only), fine-grained process detection/host PID actions, comprehensive logs/events/CPU rules, backup/restore, complete schema and all AT-01~26 not implemented. Configuration changes require a compatible application, a directory mount and observed health fingerprint. Existing Ringo/Misa require managed integration; never treat registration alone as application-level compatibility. Docker access is high privilege; Docker root/CLI outside Watari bypasses enforcement. Restart policy must be no on managed targets. Secrets must be unique; use only private management network and loopback-published API. Do not use with untrusted containers. No arbitrary shell, network-wide scan, or autonomous security actions. Release does not start the target.
+Limitations: Ryuzaki defaults to a heuristic planner. Optional local Ollama-compatible planner uses only structured telemetry and validated observe/report/finish actions; a live model has not been tested. full policy management, browser GUI (FastAPI docs/API only), fine-grained process detection/host PID actions, comprehensive logs/events/CPU rules, backup/restore, complete schema and all AT-01~26 not implemented. Configuration changes require a compatible application, a directory mount and observed health fingerprint. Existing Ringo/Misa require managed integration; never treat registration alone as application-level compatibility. Docker access is high privilege; Docker root/CLI outside Watari bypasses enforcement. Restart policy must be no on managed targets. Secrets must be unique; use only private management network and loopback-published API. Do not use with untrusted containers. No arbitrary shell, network-wide scan, or autonomous security actions. Release does not start the target.
 
 ## Run
 ```sh
@@ -23,4 +23,11 @@ pytest -q
 docker pull alpine:3.20
 WATARI_REAL_DOCKER_TEST=1 pytest -q tests/test_docker_integration.py
 ```
-CI runs simulated API integration and disposable Docker lifecycle. See GitHub Actions for actual results; no claim of complete acceptance-test conformance.
+CI runs simulated API integration, disposable Docker lifecycle, and four-service Compose smoke test. See GitHub Actions for actual results; no claim of complete acceptance-test conformance.
+
+## Cross-project integration
+
+- Misa managed mode: https://github.com/taegyu-heo-bigstar/misa/blob/dev/docs/WATARI-INTEGRATION.md
+- Ringo private RTSP mode: https://github.com/taegyu-heo-bigstar/ringo/blob/dev/docs/WATARI-INTEGRATION.md
+
+These are opt-in previews. Existing standalone modes unchanged. For an actual end-to-end run, prepare the shared private network and warm Eyes with model weights, then create the managed Misa and register full Docker IDs. Ringo registration currently manages its gateway only, not the full Compose group. Live video, multi-client model performance and full acceptance tests remain unverified. Local-model planner requires explicitly provisioned private Ollama-compatible server reachable from Ryuzaki; no external model endpoint is enabled by default.

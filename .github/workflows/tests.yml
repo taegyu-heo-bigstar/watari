@@ -20,3 +20,24 @@ jobs:
       - run: pytest -q -rA
       - run: docker pull alpine:3.20
       - run: WATARI_REAL_DOCKER_TEST=1 pytest -q tests/test_docker_integration.py
+      - name: Actual four-service Compose integration
+        run: |
+          python - <<'PY'
+          import secrets
+          from pathlib import Path
+          values=[]
+          for line in Path(".env.example").read_text().splitlines():
+              if line and not line.startswith("#"):
+                  key=line.split("=")[0]
+                  values.append(key+"="+("" if key.startswith("RYUZAKI_LOCAL_LLM_") else secrets.token_hex(32)))
+          Path(".env").write_text("\n".join(values)+"\n")
+          PY
+          mkdir -p managed-configs models
+          set -a
+          source .env
+          set +a
+          docker compose up -d --build
+          python tests/compose_smoke.py
+      - name: Clean disposable Compose environment
+        if: always()
+        run: docker compose down -v || true
