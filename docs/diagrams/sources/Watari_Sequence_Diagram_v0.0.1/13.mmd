@@ -1,0 +1,12 @@
+sequenceDiagram
+    actor A
+    participant W as Core
+    participant B as watari.db
+    A->>W: 삭제 범위 및 확인
+    W->>B: 범위/건수 검증
+    W-->>A: 최종 확인
+    A->>W: 명시 확인
+    W->>B: 삭제 및 감사 단일 트랜잭션
+    B-->>W: commit 또는 rollback
+    W-->>A: 실제 결과
+    Note over W,B: 운영/보안/감사 기록 보존

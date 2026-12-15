@@ -1,0 +1,34 @@
+classDiagram
+    direction LR
+    class Report {
+        +event_id
+        +target_id
+        +docker_id
+        +severity
+        +evidence
+        +uncertainty
+    }
+    class Proposal {
+        +operation
+        +networks
+        +recovery_reason
+    }
+    class BaseModel
+    class FastAPI
+    class DB {
+        +path
+        +tx()
+        +one(sql, args)
+        +all(sql, args)
+    }
+    class Client {
+        +url
+        +token
+        +call(method, path, body)
+    }
+    BaseModel <|-- Report
+    BaseModel <|-- Proposal
+    FastAPI ..> Report : request validation
+    FastAPI ..> Proposal : request validation
+    FastAPI ..> DB : route closures
+    FastAPI ..> Client : runtime calls

@@ -1,0 +1,15 @@
+flowchart TD
+    W[Core 규칙 감시] --> L[Light 위협 접수]
+    R[Ryuzaki] --> L
+    L --> I[사건 통합 및 대상 검증]
+    I --> DB[(light.db)]
+    I --> P[관리자 조치 제안]
+    P --> A{승인 / 반려}
+    A -->|반려| DB
+    A -->|승인| H[HMAC 승인 증표]
+    H --> E[별도 집행 요청]
+    E --> C[Runtime Controller]
+    C --> Q[(runtime.db 격리 및 명령 원장)]
+    C --> D[Docker Engine]
+    D --> C
+    C --> DB

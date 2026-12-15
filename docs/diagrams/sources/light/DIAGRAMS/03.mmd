@@ -1,0 +1,30 @@
+flowchart TB
+    ADM["관리자 HTTP client"] -->|"loopback 8101 → 8000"| API
+    subgraph LT["light 컨테이너"]
+        MAIN["main.py<br/>앱 초기화 및 환경변수"]
+        API["FastAPI create_app"]
+        MAIN --> API
+        IN["보고·사건 라우트"]
+        PROP["조치 제안 라우트"]
+        APPROVE["승인·반려 라우트"]
+        EXEC["집행·조회 라우트"]
+        DB["공통 DB wrapper"]
+        SIGN["공통 HMAC sign"]
+        CLI["Runtime HTTP Client"]
+        API --> IN
+        API --> PROP
+        API --> APPROVE
+        API --> EXEC
+        IN --> DB
+        PROP --> DB
+        APPROVE --> DB
+        EXEC --> DB
+        APPROVE --> SIGN
+        IN --> CLI
+        PROP --> CLI
+        EXEC --> CLI
+    end
+    DB --> V[("light-db volume<br/>/data/light.db")]
+    CLI -->|"management 네트워크"| RT["runtime:8000"]
+    RT --> RD[("runtime.db")]
+    RT --> DOCKER["Docker Engine"]

@@ -1,0 +1,26 @@
+flowchart TB
+    OP["관리자 HTTP client"]
+    subgraph H["Docker Host"]
+        OP -->|"loopback 8102 → 8000"| API
+        subgraph RC["ryuzaki 컨테이너"]
+            API["FastAPI create_app"]
+            MAIN["main.py<br/>초기화 및 lifespan"]
+            POLL["poll / monitor"]
+            INV["Investigator"]
+            PLAN["default_planner 또는 LocalModelPlanner"]
+            HTTP["공통 HTTP Client"]
+            API --> INV
+            MAIN --> POLL
+            MAIN --> INV
+            POLL --> INV
+            INV --> PLAN
+            INV --> HTTP
+        end
+        subgraph N["management 네트워크"]
+            RT["runtime:8000"]
+            LT["light:8000"]
+        end
+        HTTP --> RT
+        HTTP --> LT
+    end
+    PLAN -.->|"선택적 HTTP /api/generate"| MODEL["별도 모델 서버"]

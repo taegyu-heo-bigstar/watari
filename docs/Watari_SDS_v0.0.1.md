@@ -11,26 +11,9 @@
 ## 1. 구조와 책임
 
 
-```mermaid
-flowchart TD
-    A[관리자] --> W[Watari Core]
-    A --> L[Light 독립 승인 UI/API]
-    subgraph Watari repository
-        W -->|일반 제어 및 읽기| C[Runtime Controller]
-        W -->|규칙 기반 보고| L
-        W -->|관측 자료| R[Ryuzaki Agent]
-        R -->|근거 및 위협 보고| L
-        R -->|제한 읽기| C
-        L -->|승인된 보안 명령| C
-        W --> WD[(watari.db)]
-        L --> LD[(light.db)]
-        C --> CD[(runtime.db)]
-    end
-    C -->|유일한 Docker Socket 접근| D[Docker Engine]
-    D -.-> S[Ringo / Misa-Misa / Eyes]
-    RI[Ringo] --> MI[Misa-Misa]
-    MI <-->|추론| E[Shinigami Eyes]
-```
+![1. 구조와 책임](diagrams/images/Watari_SDS_v0.0.1/01.png)
+
+[Mermaid source](diagrams/sources/Watari_SDS_v0.0.1/01.mmd)
 
 Runtime Controller는 Core 내부 라이브러리가 아닌 별도 프로세스·컨테이너·API·영속 볼륨이다. Watari repo 내 유지. Light는 자체 Incident/Policy/Approval/Response 모듈과 별도 최소 승인 UI/API를 가지며 Core의 브라우저 UI는 선택적 통합 뷰이다. Core 중단 시 승인 화면은 직접 Light 주소로 접근한다. Controller 및 Light는 Core 시작 의존성을 두지 않는다.
 
@@ -60,38 +43,9 @@ Runtime Controller는 Core 내부 라이브러리가 아닌 별도 프로세스�
 | DS-20 | Runtime QuarantineService | 권위 격리 및 보안 집행/해제 |
 | DS-21 | Light RecoveryReview | 영향 확인·재검증·해제 승인 |
 
-```mermaid
-classDiagram
-    class CoreFacade
-    class RuleMonitor
-    class RuntimeClient
-    class RyuzakiAgent
-    class LightIncident
-    class LightPolicy
-    class LightApproval
-    class LightResponse
-    class RuntimeAPI
-    class AuthorizationPolicy
-    class MutationGate
-    class CommandLedger
-    class QuarantineService
-    class ConfigStore
-    class DockerAdapter
-    CoreFacade --> RuntimeClient
-    RuleMonitor --> RuntimeClient
-    RyuzakiAgent --> RuntimeClient
-    LightIncident --> LightPolicy
-    LightPolicy --> LightApproval
-    LightApproval --> LightResponse
-    LightResponse --> RuntimeClient
-    RuntimeClient ..> RuntimeAPI : HTTP
-    RuntimeAPI --> AuthorizationPolicy
-    RuntimeAPI --> MutationGate
-    MutationGate --> CommandLedger
-    MutationGate --> QuarantineService
-    MutationGate --> ConfigStore
-    MutationGate --> DockerAdapter
-```
+![2. 모듈 및 클래스](diagrams/images/Watari_SDS_v0.0.1/02.png)
+
+[Mermaid source](diagrams/sources/Watari_SDS_v0.0.1/02.mmd)
 
 ## 3. API 계약 (논리 경로; 상세 스키마 별도)
 

@@ -1,0 +1,11 @@
+sequenceDiagram
+    actor A
+    participant W as Core
+    participant B as watari.db
+    participant E as Eyes
+    A->>W: 모델 ID/버전/경로 등록
+    W->>W: 허용 경로 및 해시 확인
+    W->>B: 메타데이터 저장
+    E->>E: 운영자가 설정한 RO 경로 모델 적재
+    W->>E: 보고된 모델 조회
+    W->>B: 관측 매핑 저장

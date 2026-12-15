@@ -15,21 +15,9 @@ Ryuzaki는 Watari 프로젝트 내부의 읽기 전용 위협 조사 서비스�
 - 자체 DB 없음. 조사 상태는 메모리에 있고, 접수된 위협 보고는 Light에서 저장한다.
 - Docker Socket, 호스트 PID·셸, DB 변경, 격리·종료·연결 해제 권한 없음.
 
-```mermaid
-flowchart TD
-    S[60초 대기 후 반복 또는 수동 조사] --> I[Investigator]
-    I --> R[Runtime Controller 읽기 API]
-    R --> I
-    I --> P{Planner 선택}
-    P --> H[기본 휴리스틱]
-    P --> L[선택적 LocalModelPlanner]
-    L <--> O[별도 Ollama 호환 서버]
-    H --> A{observe / report / finish}
-    L --> A
-    A -->|observe| R
-    A -->|report 또는 이상 조건| T[Light 위협 접수]
-    A -->|finish| E[조사 종료 및 이상 조건 확인]
-```
+![1. 목적 및 경계](../diagrams/images/ryuzaki/README/01.png)
+
+[Mermaid source](../diagrams/sources/ryuzaki/README/01.mmd)
 
 ## 2. 소스 구조
 

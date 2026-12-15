@@ -1,0 +1,25 @@
+sequenceDiagram
+    actor A as 관리자 / CI
+    participant C as Watari Core
+    participant L as Light
+    participant R as Runtime
+    participant D as Docker Engine
+    A->>C: 시험 컨테이너 등록
+    C->>R: 운영 등록
+    A->>C: Core 중지
+    Note over C: OFFLINE
+    A->>L: 시험용 위협 보고
+    A->>L: 격리 조치 제안
+    A->>L: 승인 전 집행
+    L-->>A: 409
+    A->>L: 명시 승인 및 집행
+    L->>R: 승인 증표 전달
+    R->>D: 등록된 컨테이너 중지
+    D-->>R: EXITED 확인
+    R-->>L: SUCCEEDED
+    L-->>A: 결과
+    A->>C: Core 재실행
+    A->>C: 일반 시작 요청
+    C->>R: 시작 요청
+    R-->>C: 409 격리 중
+    C-->>A: 거부

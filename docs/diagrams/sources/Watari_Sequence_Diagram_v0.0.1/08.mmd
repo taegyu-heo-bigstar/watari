@@ -1,0 +1,30 @@
+sequenceDiagram
+    actor A as 관리자
+    participant W as Core RuleMonitor
+    participant R as Ryuzaki
+    participant L as Light
+    participant LB as light.db
+    participant C as Runtime
+    participant CB as runtime.db
+    participant D as Docker
+    W->>L: 정적 위협 보고
+    R->>L: 동적 근거 보고
+    L->>LB: 인증 검증/중복 제거/사건
+    L->>C: 영향 대상/현재 상태 조회
+    L-->>A: 독립 화면에서 조치 범위
+    alt 승인
+        A->>L: 승인
+        L->>LB: 승인 및 고정 action ID
+        L->>C: 승인 증표와 command ID 직접 제출
+        C->>C: 권한/대상/버전/잠금 검사
+        C->>CB: 격리 및 명령 접수 영속
+        C->>D: 컨테이너 중지
+        C->>D: inspect 실제 결과
+        C->>CB: 성공/실패/미확인
+        C-->>L: 결과
+        L->>C: 독립 상태 재확인
+        L->>LB: 사건 대응 기록
+    else 반려
+        A->>L: 반려
+        L->>LB: 반려 기록
+    end

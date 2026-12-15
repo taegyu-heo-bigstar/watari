@@ -1,0 +1,57 @@
+name: Render Mermaid documentation
+on:
+  push:
+    branches: [dev]
+    paths:
+      - '**.md'
+      - 'docs/diagrams/sources/**'
+      - 'docs/diagrams/mermaid-config.json'
+      - 'docs/diagrams/puppeteer-config.json'
+      - 'scripts/render-mermaid.py'
+      - '.github/workflows/render-mermaid.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mermaid-render-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    if: github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Korean fonts and pinned Mermaid CLI
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-noto-cjk
+          npm install --global @mermaid-js/mermaid-cli@11.12.0
+          mmdc --version
+      - name: Render and validate PNGs
+        run: python scripts/render-mermaid.py --jobs 2
+      - name: Commit generated images
+        run: |
+          git add -A -- docs/diagrams/images
+          if git diff --cached --quiet; then
+            echo "Images are unchanged."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin dev
+          if [ "$(git rev-parse origin/dev)" != "$(git rev-parse HEAD)" ]; then
+            echo "A newer dev commit exists; its workflow will render images."
+            exit 0
+          fi
+          git commit -m "docs: render Mermaid PNG assets"
+          git push origin HEAD:dev

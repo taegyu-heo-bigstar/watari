@@ -13,26 +13,9 @@
 기능정의서 Rev. 2의 규범 명세. MUST는 필수, SHOULD는 권고, TBD는 미확정이다. 제품은 단일 Linux Docker 호스트에서 사전 생성한 Ringo/Misa-Misa/Eyes를 관리한다. Core, Ryuzaki, Light, Runtime Controller는 별도 서비스이고 Controller만 Docker Socket을 소유한다. P0는 운영 기반, P1은 보안·분석 확장이다.
 
 
-```mermaid
-flowchart TD
-    A[관리자] --> W[Watari Core]
-    A --> L[Light 독립 승인 UI/API]
-    subgraph Watari repository
-        W -->|일반 제어 및 읽기| C[Runtime Controller]
-        W -->|규칙 기반 보고| L
-        W -->|관측 자료| R[Ryuzaki Agent]
-        R -->|근거 및 위협 보고| L
-        R -->|제한 읽기| C
-        L -->|승인된 보안 명령| C
-        W --> WD[(watari.db)]
-        L --> LD[(light.db)]
-        C --> CD[(runtime.db)]
-    end
-    C -->|유일한 Docker Socket 접근| D[Docker Engine]
-    D -.-> S[Ringo / Misa-Misa / Eyes]
-    RI[Ringo] --> MI[Misa-Misa]
-    MI <-->|추론| E[Shinigami Eyes]
-```
+![1. 개요](diagrams/images/Watari_SRS_v0.0.1/01.png)
+
+[Mermaid source](diagrams/sources/Watari_SRS_v0.0.1/01.mmd)
 
 ## 2. 기능 요구사항
 

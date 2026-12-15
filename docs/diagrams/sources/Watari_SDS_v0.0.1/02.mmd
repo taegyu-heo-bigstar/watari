@@ -1,0 +1,30 @@
+classDiagram
+    class CoreFacade
+    class RuleMonitor
+    class RuntimeClient
+    class RyuzakiAgent
+    class LightIncident
+    class LightPolicy
+    class LightApproval
+    class LightResponse
+    class RuntimeAPI
+    class AuthorizationPolicy
+    class MutationGate
+    class CommandLedger
+    class QuarantineService
+    class ConfigStore
+    class DockerAdapter
+    CoreFacade --> RuntimeClient
+    RuleMonitor --> RuntimeClient
+    RyuzakiAgent --> RuntimeClient
+    LightIncident --> LightPolicy
+    LightPolicy --> LightApproval
+    LightApproval --> LightResponse
+    LightResponse --> RuntimeClient
+    RuntimeClient ..> RuntimeAPI : HTTP
+    RuntimeAPI --> AuthorizationPolicy
+    RuntimeAPI --> MutationGate
+    MutationGate --> CommandLedger
+    MutationGate --> QuarantineService
+    MutationGate --> ConfigStore
+    MutationGate --> DockerAdapter

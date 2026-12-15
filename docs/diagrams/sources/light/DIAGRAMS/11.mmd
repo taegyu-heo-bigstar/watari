@@ -1,0 +1,12 @@
+stateDiagram-v2
+    [*] --> NORMAL
+    NORMAL --> QUARANTINED : 승인된 격리 정책 기록
+    QUARANTINED --> QUARANTINED : 중지 실패 / 확인 불가
+    QUARANTINED --> NORMAL : 승인된 해제 및 검증
+    note right of QUARANTINED
+        일반 시작 및 재시작 차단
+        실제 Docker 상태는 별도
+    end note
+    note right of NORMAL
+        해제 자체로 자동 시작하지 않음
+    end note

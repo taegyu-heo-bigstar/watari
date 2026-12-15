@@ -1,0 +1,9 @@
+flowchart LR
+    RT["Runtime 상태 및 관측"] --> I["Investigator<br/>메모리 내 조사 상태"]
+    I --> FILTER["허용 필드 추출<br/>status, health, process_count, memory_bytes"]
+    FILTER -->|"선택적"| LLM["로컬 모델"]
+    LLM --> VALID["JSON 스키마 및 action allowlist"]
+    VALID -->|"observe / report / finish"| I
+    VALID -->|"오류"| STOP["조사 오류"]
+    I --> REPORT["event_id / target_id / docker_id<br/>severity / evidence / uncertainty"]
+    REPORT --> LIGHT["Light DB에 보고 저장"]

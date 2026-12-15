@@ -1,0 +1,28 @@
+erDiagram
+    MODELS ||--o{ EYES_MODELS : references
+    MODELS {
+        INTEGER model_pk PK
+        TEXT model_id
+        TEXT version
+        TEXT file_path
+        TEXT sha256
+    }
+    EYES_MODELS {
+        TEXT eyes_id PK
+        INTEGER model_pk PK,FK
+        TEXT reported_at
+    }
+    ANALYSIS_EVENTS {
+        TEXT event_id PK
+        TEXT misa_id
+        TEXT camera_id
+        TEXT occurred_at
+        TEXT result_summary
+    }
+    AUDIT_LOGS {
+        TEXT audit_id PK
+        TEXT actor_id
+        TEXT operation
+        TEXT result
+        TEXT occurred_at
+    }

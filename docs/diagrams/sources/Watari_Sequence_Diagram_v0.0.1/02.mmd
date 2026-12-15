@@ -1,0 +1,20 @@
+sequenceDiagram
+    actor A
+    participant W as Core
+    participant C as Runtime
+    participant B as runtime.db
+    participant D as Docker
+    A->>W: 운영 명령
+    W->>C: 명령 ID 및 대상
+    C->>C: 인가 및 MutationGate
+    C->>B: 등록/격리/연결/의존성 검사
+    alt 허용
+        C->>B: 접수 원장
+        C->>D: 제어
+        C->>D: inspect 실제 상태
+        C->>B: 결과 및 감사
+    else 거부
+        C->>B: 거부 기록
+    end
+    C-->>W: 결과
+    W-->>A: 표시

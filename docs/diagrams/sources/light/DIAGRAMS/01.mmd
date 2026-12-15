@@ -1,0 +1,15 @@
+flowchart LR
+    A["관리자"] -->|"제안·승인·집행"| L
+    subgraph W["Watari 배포 환경"]
+        C["Watari Core"]
+        R["Ryuzaki"]
+        L["Light"]
+        T["Runtime Controller"]
+        C -->|"정적 위협 보고"| L
+        R -->|"동적 위협 보고"| L
+        C -->|"일반 운영 제어"| T
+        L -->|"승인된 보안 집행 요청"| T
+        R -->|"읽기 전용 관측"| T
+    end
+    T -->|"Docker Socket"| D["Docker Engine"]
+    D --- S["등록된 관리 대상"]

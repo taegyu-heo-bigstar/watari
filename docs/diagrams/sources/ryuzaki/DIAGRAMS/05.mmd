@@ -1,0 +1,27 @@
+flowchart TD
+    S["조사 시작"] --> V["sid 검증"]
+    V --> I["Runtime: 최초 상태 조회"]
+    I --> INIT["observations = 빈 목록<br/>model_report = false"]
+    INIT --> B{"행동 선택 횟수 3회 미만?"}
+    B -->|예| P["Planner 호출"]
+    P --> A{"선택 행동"}
+    A -->|observe| O["Runtime 관측 조회"]
+    O --> Q{"관측 성공?"}
+    Q -->|예| AP["관측 목록에 추가"] --> B
+    Q -->|"503"| J
+    Q -->|"기타 오류"| ERR["HTTP 오류 / 주기적 조사 로그"]
+    A -->|report| FLAG["model_report = true"] --> J
+    A -->|finish| J
+    A -->|"허용 외 행동"| ERR
+    P -.->|"모델 오류 또는 잘못된 응답"| ERR
+    B -->|아니오| J["최초 상태와 마지막 관측 평가"]
+    J --> AB{"dead / restarting / unknown<br/>또는 process_count > 50?"}
+    AB -->|예| MED["심각도 medium"]
+    AB -->|아니오| M{"model_report?"}
+    M -->|예| LOW["심각도 low"]
+    M -->|아니오| END["보고 없이 종료"]
+    MED --> EV["event_id 및 증거·불확실성 구성"]
+    LOW --> EV
+    EV --> SEND["Light POST /threats"]
+    SEND --> RES["incident_id 포함 응답"]
+    SEND -.->|"보고 실패"| ERR

@@ -13,26 +13,9 @@
 Rev. 1의 관리·감시·Agent 탐지·분석 데이터 삭제 요구를 계승하고, Light 집행의 Core 의존성을 제거한다. 단일 Linux Docker 호스트, 사전 생성 컨테이너, Docker Compose, 3개 프로젝트(ringo, misa, watari)를 유지한다. Watari 내부 실행 단위는 Core, Ryuzaki, Light, Runtime Controller 네 종류, 전체 서비스 유형은 일곱 종류이다. 제품 버전은 유지한다. 본 문서는 Rev. 1을 대체하는 통합 개정본이다.
 
 
-```mermaid
-flowchart TD
-    A[관리자] --> W[Watari Core]
-    A --> L[Light 독립 승인 UI/API]
-    subgraph Watari repository
-        W -->|일반 제어 및 읽기| C[Runtime Controller]
-        W -->|규칙 기반 보고| L
-        W -->|관측 자료| R[Ryuzaki Agent]
-        R -->|근거 및 위협 보고| L
-        R -->|제한 읽기| C
-        L -->|승인된 보안 명령| C
-        W --> WD[(watari.db)]
-        L --> LD[(light.db)]
-        C --> CD[(runtime.db)]
-    end
-    C -->|유일한 Docker Socket 접근| D[Docker Engine]
-    D -.-> S[Ringo / Misa-Misa / Eyes]
-    RI[Ringo] --> MI[Misa-Misa]
-    MI <-->|추론| E[Shinigami Eyes]
-```
+![1. 목적·범위](diagrams/images/Watari_Functional_Specification_v0.0.1/01.png)
+
+[Mermaid source](diagrams/sources/Watari_Functional_Specification_v0.0.1/01.mmd)
 
 ## 2. 책임과 권한
 

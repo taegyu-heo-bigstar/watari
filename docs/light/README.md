@@ -16,23 +16,9 @@ Light는 Watari 내부의 침해 사고 대응 서비스다. Core의 정적 감�
 - Docker Socket 직접 접근 없음. Runtime 보안 API 권한만 소유한다.
 - Core 없이 보안 집행 가능 (Light, Runtime, Docker, 영속 데이터 및 관리자 접속 경로 정상 전제).
 
-```mermaid
-flowchart TD
-    W[Core 규칙 감시] --> L[Light 위협 접수]
-    R[Ryuzaki] --> L
-    L --> I[사건 통합 및 대상 검증]
-    I --> DB[(light.db)]
-    I --> P[관리자 조치 제안]
-    P --> A{승인 / 반려}
-    A -->|반려| DB
-    A -->|승인| H[HMAC 승인 증표]
-    H --> E[별도 집행 요청]
-    E --> C[Runtime Controller]
-    C --> Q[(runtime.db 격리 및 명령 원장)]
-    C --> D[Docker Engine]
-    D --> C
-    C --> DB
-```
+![1. 목적 및 경계](../diagrams/images/light/README/01.png)
+
+[Mermaid source](../diagrams/sources/light/README/01.mmd)
 
 ## 2. 소스 구조
 
@@ -66,37 +52,9 @@ Runtime은 열린 격리 상태를 먼저 기록하고 일반 운영의 재실�
 
 ## 5. 실제 DB (3개 테이블)
 
-```mermaid
-erDiagram
-    INCIDENTS ||--o{ THREATS : contains
-    INCIDENTS ||--o{ ACTIONS : responds
-    INCIDENTS {
-        TEXT id PK
-        TEXT target_id
-        TEXT docker_id
-        TEXT state
-        INTEGER opened_at
-    }
-    THREATS {
-        TEXT event_id PK
-        TEXT incident_id FK
-        TEXT source
-        TEXT fingerprint
-        TEXT payload
-        INTEGER received_at
-    }
-    ACTIONS {
-        TEXT action_id PK
-        TEXT incident_id FK
-        TEXT command_id UK
-        TEXT operation
-        TEXT scope
-        TEXT approval
-        TEXT claim
-        TEXT result
-        INTEGER created_at
-    }
-```
+![5. 실제 DB (3개 테이블)](../diagrams/images/light/README/02.png)
+
+[Mermaid source](../diagrams/sources/light/README/02.mmd)
 
 scope, claim, result, payload는 JSON 문자열. 시간 필드는 Unix epoch 초. 승인 상태는 PENDING, APPROVED, REJECTED다. 사건은 OPEN으로 생성되고 성공한 격리/차단은 CONTAINED, 성공한 해제는 RECOVERY_REVIEW로 전이한다. CLOSED를 조회 조건에서 고려하나 현재 사건 종결 API는 없다. 별도 policies 테이블, EXPIRED 상태 자동 전이, 복구 검증 및 사건 종결 워크플로는 설계 목표일 뿐 구현되지 않았다.
 

@@ -1,0 +1,16 @@
+sequenceDiagram
+    actor A as 관리자
+    participant W as Core offline
+    participant L as Light
+    participant C as Runtime
+    participant B as runtime.db
+    participant D as Docker
+    Note over W: Core 중단; 경로 미사용
+    A->>L: 독립 인증 및 사건 승인
+    L->>L: light.db에 승인 저장
+    L->>C: 승인된 보안 명령
+    C->>B: 격리 먼저 영속화
+    C->>D: 중지 및 검증
+    C->>B: 결과 기록
+    C-->>L: 결과
+    L-->>A: 확인된 결과

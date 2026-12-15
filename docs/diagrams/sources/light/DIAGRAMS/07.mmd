@@ -1,0 +1,19 @@
+flowchart TD
+    S["POST /actions/{aid}/execute"] --> A{"관리자 및 APPROVED?"}
+    A -->|아니오| DENY["403 / 409"]
+    A -->|예| C["저장된 승인 증표 조회"]
+    C --> R["Runtime 보안 API 직접 호출"]
+    R --> Q{"응답 유형"}
+    Q -->|"성공 응답"| SAVE["Light DB에 명령 결과 기록"]
+    Q -->|"503"| LOOK["동일 command_id 조회"]
+    LOOK --> FOUND{"조회 성공?"}
+    FOUND -->|예| SAVE
+    FOUND -->|아니오| UNKNOWN["503: 실행 미확인"]
+    Q -->|"기타 HTTP 오류"| ERR["오류 반환"]
+    SAVE --> OK{"status = SUCCEEDED?"}
+    OK -->|아니오| RET["기록된 결과 반환"]
+    OK -->|예| TYPE{"operation = release?"}
+    TYPE -->|예| REC["RECOVERY_REVIEW"]
+    TYPE -->|아니오| CON["CONTAINED"]
+    REC --> RET
+    CON --> RET

@@ -1,0 +1,12 @@
+stateDiagram-v2
+    [*] --> OPEN : 신규 위협 보고
+    OPEN --> CONTAINED : 격리 또는 차단 성공
+    CONTAINED --> CONTAINED : 추가 격리 또는 차단 성공
+    CONTAINED --> RECOVERY_REVIEW : 해제 성공
+    OPEN --> RECOVERY_REVIEW : 열린 격리의 해제 성공
+    RECOVERY_REVIEW --> CONTAINED : 다시 격리 또는 차단 성공
+    RECOVERY_REVIEW --> RECOVERY_REVIEW : 해제 성공
+    note right of OPEN
+        반려 또는 집행 실패 시
+        사건 상태를 자동 변경하지 않음
+    end note

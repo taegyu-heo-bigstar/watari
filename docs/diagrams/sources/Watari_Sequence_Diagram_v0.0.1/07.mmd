@@ -1,0 +1,8 @@
+sequenceDiagram
+    participant M as Misa
+    participant W as Core
+    participant B as watari.db
+    M->>W: 선택 이벤트 ID/요약
+    W->>B: 멱등 검사 및 저장
+    W-->>M: 결과
+    Note over M,W: 타임아웃 시 제한 재시도, 영상 분석 지속

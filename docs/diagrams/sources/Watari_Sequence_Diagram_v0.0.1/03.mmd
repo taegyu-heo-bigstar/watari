@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant W as Core
+    participant C as Runtime
+    participant D as Docker
+    participant E as Eyes
+    W->>C: 제한 상태/로그/통계
+    C->>D: inspect/stats/logs
+    D-->>C: 관측
+    C-->>W: 상태 및 시각
+    W->>E: 헬스/큐/모델
+    E-->>W: 결과 또는 오류

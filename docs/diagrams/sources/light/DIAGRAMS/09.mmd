@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> PENDING : 제안
+    PENDING --> APPROVED : confirm=true
+    PENDING --> REJECTED : 관리자 반려
+    note right of APPROVED
+        집행 별도 요청
+        증표는 300초 유효
+        만료 시 자동 상태 전이는 없음
+    end note

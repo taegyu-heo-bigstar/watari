@@ -14,61 +14,9 @@ Core, Light, Runtime Controller가 서로 다른 SQLite 파일을 소유한다. 
 
 ## 2. Runtime DB (5개)
 
-```mermaid
-erDiagram
-    INSTANCES ||--o| CONNECTIONS : misa
-    INSTANCES o|--o{ CONNECTIONS : eyes
-    INSTANCES o|--o{ CONNECTIONS : ringo
-    INSTANCES ||--o{ QUARANTINES : target
-    INSTANCES o|--o{ COMMANDS : target
-    COMMANDS o|--o{ RUNTIME_AUDIT_LOGS : execution
-    COMMANDS ||--o| QUARANTINES : opened_by
-    INSTANCES {
-        TEXT service_id PK
-        TEXT docker_id UK
-        TEXT service_type
-        INTEGER registry_version
-        TEXT registration_status
-        TEXT docker_status
-        TEXT health_status
-    }
-    CONNECTIONS {
-        TEXT misa_id PK,FK
-        TEXT desired_ringo_id FK
-        TEXT verified_ringo_id FK
-        TEXT desired_eyes_id FK
-        TEXT verified_eyes_id FK
-        TEXT video_ref
-        TEXT config_ref
-        TEXT apply_status
-    }
-    QUARANTINES {
-        TEXT quarantine_id PK
-        TEXT target_id FK
-        TEXT target_docker_id
-        TEXT opened_by_command_id FK
-        TEXT released_by_command_id FK
-        TEXT opened_at
-        TEXT released_at
-    }
-    COMMANDS {
-        TEXT command_id PK
-        TEXT target_id FK
-        TEXT target_docker_id
-        TEXT action_id
-        TEXT request_fingerprint
-        TEXT operation
-        TEXT caller_role
-        TEXT execution_status
-    }
-    RUNTIME_AUDIT_LOGS {
-        TEXT audit_id PK
-        TEXT command_id FK
-        TEXT actor_id
-        TEXT operation
-        TEXT result
-    }
-```
+![2. Runtime DB (5개)](diagrams/images/Watari_ERD_v0.0.1/01.png)
+
+[Mermaid source](diagrams/sources/Watari_ERD_v0.0.1/01.mmd)
 
 | 테이블 | 추가 필드 / 제약 |
 |---|---|
@@ -82,78 +30,17 @@ erDiagram
 
 ## 3. Core DB (4개)
 
-```mermaid
-erDiagram
-    MODELS ||--o{ EYES_MODELS : references
-    MODELS {
-        INTEGER model_pk PK
-        TEXT model_id
-        TEXT version
-        TEXT file_path
-        TEXT sha256
-    }
-    EYES_MODELS {
-        TEXT eyes_id PK
-        INTEGER model_pk PK,FK
-        TEXT reported_at
-    }
-    ANALYSIS_EVENTS {
-        TEXT event_id PK
-        TEXT misa_id
-        TEXT camera_id
-        TEXT occurred_at
-        TEXT result_summary
-    }
-    AUDIT_LOGS {
-        TEXT audit_id PK
-        TEXT actor_id
-        TEXT operation
-        TEXT result
-        TEXT occurred_at
-    }
-```
+![3. Core DB (4개)](diagrams/images/Watari_ERD_v0.0.1/02.png)
+
+[Mermaid source](diagrams/sources/Watari_ERD_v0.0.1/02.mmd)
 
 models UNIQUE(model_id,version); 승인 경로/선택 해시, 파일 삭제 기능 없음. eyes_id/misa_id는 Runtime의 논리 ID snapshot; FK 아님. eyes_models는 관측된 모델 매핑이고 Runtime 제어의 권위가 아니다. analysis_events는 idempotent event_id, 기간/카메라 필터, source Docker ID snapshot. 동일 ID 상이한 본문 충돌. audit_logs에 삭제 범위/건수/요청자/결과/시각, 분석 이벤트 FK는 두지 않아 삭제 후 감사 보존. 분석 삭제와 감사 성공 행은 같은 트랜잭션.
 
 ## 4. Light DB (4개)
 
-```mermaid
-erDiagram
-    INCIDENTS ||--o{ THREAT_EVENTS : groups
-    INCIDENTS ||--o{ SECURITY_ACTIONS : responds
-    POLICIES ||--o{ SECURITY_ACTIONS : version
-    THREAT_EVENTS {
-        TEXT event_id PK
-        TEXT incident_id FK
-        TEXT source
-        TEXT target_id
-        TEXT target_docker_id
-        TEXT evidence_summary
-        TEXT severity
-    }
-    INCIDENTS {
-        TEXT incident_id PK
-        TEXT target_id
-        TEXT target_docker_id
-        TEXT state
-        TEXT opened_at
-        TEXT closed_at
-    }
-    POLICIES {
-        TEXT policy_version PK
-        TEXT policy_json
-        TEXT created_at
-    }
-    SECURITY_ACTIONS {
-        TEXT action_id PK
-        TEXT incident_id FK
-        TEXT policy_version FK
-        TEXT command_id UK
-        TEXT approval_status
-        TEXT execution_status
-        TEXT approver_id
-    }
-```
+![4. Light DB (4개)](diagrams/images/Watari_ERD_v0.0.1/03.png)
+
+[Mermaid source](diagrams/sources/Watari_ERD_v0.0.1/03.mmd)
 
 threat_events: rule_id nullable, observation refs/times, confidence nullable, suggested_action, uncertainty, event fingerprint, received_at. source CORE_RULE/RYUZAKI_AGENT. incidents: status OPEN/REVIEW/RESPONDING/CONTAINED/RECOVERY_REVIEW/CLOSED, summary, affected services, recovery evidence. policies: 불변 버전, 관리자/생성 시각, 허용 조치·승인 조건. security_actions: target and Docker ID snapshot, exact scope including network IDs, approval/rejection timestamps, expiry, reason, command ID, response timestamps/observed result; 승인 후 범위 변경 금지, 변경은 신규 action/승인. 상태전이만 허용; 임의 수정·삭제 금지. command_id는 Runtime 원장과 논리 연결; FK 아님. Light 독립 DB에 승인·집행 결과를 보존하며 실제 실행 권위는 Runtime.
 

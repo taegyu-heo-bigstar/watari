@@ -1,0 +1,18 @@
+flowchart TD
+    S["POST /threats"] --> AUTH{"출처 인증 및 스키마 유효?"}
+    AUTH -->|아니오| ERR["HTTP 오류"]
+    AUTH -->|예| V["event_id / target_id 검증<br/>원본 지문 생성"]
+    V --> RT["Runtime 등록 대상 조회"]
+    RT --> ID{"Docker ID 일치?"}
+    ID -->|아니오| E409["409"]
+    ID -->|예| RED["증거·불확실성 마스킹"]
+    RED --> OLD{"event_id 존재?"}
+    OLD -->|예| HASH{"지문 일치?"}
+    HASH -->|아니오| E409
+    HASH -->|예| RESP["기존 incident_id 반환"]
+    OLD -->|아니오| CASE{"동일 대상·Docker ID의<br/>미종결 사건 존재?"}
+    CASE -->|예| LINK["기존 사건 선택"]
+    CASE -->|아니오| NEW["OPEN 사건 생성"]
+    LINK --> WRITE["보고 레코드 저장"]
+    NEW --> WRITE
+    WRITE --> RET["incident_id 반환"]

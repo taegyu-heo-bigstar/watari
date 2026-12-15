@@ -1,0 +1,16 @@
+sequenceDiagram
+    actor A as 관리자
+    participant W as Core
+    participant C as Runtime
+    participant D as Docker
+    participant B as runtime.db
+    A->>W: 사전 생성 대상 등록
+    W->>C: 등록 요청
+    C->>D: inspect 정확 ID
+    C->>B: 권한/중복/격리 검사 및 등록 감사
+    C-->>W: 결과
+    opt 등록 해제
+        W->>C: 등록 해제
+        C->>B: 의존/격리 검사 후 UNREGISTERED
+        Note over C,D: 컨테이너 삭제 없음
+    end

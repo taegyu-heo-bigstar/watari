@@ -1,0 +1,16 @@
+stateDiagram-v2
+    [*] --> Initializing
+    Initializing --> Planning : 상태 조회 성공
+    Initializing --> Error : 입력 또는 조회 실패
+    Planning --> Observing : observe
+    Observing --> Planning : 관측 성공
+    Observing --> Evaluating : 503
+    Observing --> Error : 기타 오류
+    Planning --> Evaluating : report / finish / 예산 소진
+    Planning --> Error : 잘못된 행동 / 모델 오류
+    Evaluating --> Reporting : 이상 조건 또는 report
+    Evaluating --> Completed : 보고 없음
+    Reporting --> Completed : Light 접수
+    Reporting --> Error : 보고 실패
+    Completed --> [*]
+    Error --> [*]

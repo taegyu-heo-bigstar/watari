@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant W as Core
+    participant L as Light
+    participant C as Runtime
+    participant B as runtime.db
+    participant D as Docker
+    L->>C: 승인 격리 요청
+    C->>C: 변경 직렬화
+    C->>B: 격리와 접수 commit
+    W->>C: 일반 시작 요청
+    C->>D: 중지
+    C-->>W: 격리 때문에 거부
+    alt 응답 유실
+        L->>C: 동일 command ID 조회
+        C->>B: 원장 조회
+        C->>D: 필요 시 실제 상태 대조
+        C-->>L: 확인 결과 또는 UNKNOWN
+    else DB/Controller 불가
+        Note over C,D: 신규 변경 fail-closed
+    end

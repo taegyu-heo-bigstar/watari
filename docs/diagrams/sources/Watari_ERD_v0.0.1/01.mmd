@@ -1,0 +1,53 @@
+erDiagram
+    INSTANCES ||--o| CONNECTIONS : misa
+    INSTANCES o|--o{ CONNECTIONS : eyes
+    INSTANCES o|--o{ CONNECTIONS : ringo
+    INSTANCES ||--o{ QUARANTINES : target
+    INSTANCES o|--o{ COMMANDS : target
+    COMMANDS o|--o{ RUNTIME_AUDIT_LOGS : execution
+    COMMANDS ||--o| QUARANTINES : opened_by
+    INSTANCES {
+        TEXT service_id PK
+        TEXT docker_id UK
+        TEXT service_type
+        INTEGER registry_version
+        TEXT registration_status
+        TEXT docker_status
+        TEXT health_status
+    }
+    CONNECTIONS {
+        TEXT misa_id PK,FK
+        TEXT desired_ringo_id FK
+        TEXT verified_ringo_id FK
+        TEXT desired_eyes_id FK
+        TEXT verified_eyes_id FK
+        TEXT video_ref
+        TEXT config_ref
+        TEXT apply_status
+    }
+    QUARANTINES {
+        TEXT quarantine_id PK
+        TEXT target_id FK
+        TEXT target_docker_id
+        TEXT opened_by_command_id FK
+        TEXT released_by_command_id FK
+        TEXT opened_at
+        TEXT released_at
+    }
+    COMMANDS {
+        TEXT command_id PK
+        TEXT target_id FK
+        TEXT target_docker_id
+        TEXT action_id
+        TEXT request_fingerprint
+        TEXT operation
+        TEXT caller_role
+        TEXT execution_status
+    }
+    RUNTIME_AUDIT_LOGS {
+        TEXT audit_id PK
+        TEXT command_id FK
+        TEXT actor_id
+        TEXT operation
+        TEXT result
+    }

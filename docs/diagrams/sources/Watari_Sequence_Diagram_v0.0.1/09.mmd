@@ -1,0 +1,17 @@
+sequenceDiagram
+    actor A
+    participant L as Light
+    participant C as Runtime
+    participant B as runtime.db
+    participant D as Docker
+    A->>L: 원인 제거 증거 및 해제 승인
+    L->>C: 승인된 해제 요청
+    C->>B: 열린 격리 및 범위 검사
+    C->>D: 필요한 승인된 연결 복구 확인
+    alt 검증 성공
+        C->>B: 격리 닫기
+    else 실패
+        C->>B: 열린 격리 유지
+    end
+    C-->>L: 결과
+    Note over C,D: 해제 자체로 자동 시작 없음

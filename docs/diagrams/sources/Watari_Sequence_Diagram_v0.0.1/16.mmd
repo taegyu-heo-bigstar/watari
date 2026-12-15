@@ -1,0 +1,19 @@
+sequenceDiagram
+    actor A
+    participant L as Light
+    participant C as Runtime
+    participant B as runtime.db
+    participant D as Docker
+    A->>L: 대상/전용 네트워크/영향 범위 승인
+    L->>C: 범위 고정 요청
+    C->>B: 격리 및 명령 접수
+    C->>D: 대상 컨테이너 중지 및 검증
+    C->>D: 승인 네트워크만 분리
+    C->>D: inspect 연결 및 실행 상태
+    alt 모두 검증됨
+        C->>B: SUCCEEDED
+    else 실패/미확인
+        C->>B: FAILED/UNKNOWN 및 격리 유지
+    end
+    C-->>L: 결과
+    Note over C,D: 호스트 방화벽 및 임의 PID 제어 없음

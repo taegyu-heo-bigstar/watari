@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant R as Ryuzaki
+    participant W as Core
+    participant C as Runtime
+    participant L as Light
+    R->>W: 허용 관측 자료
+    loop 제한된 조사 예산
+        R->>R: 가설 및 읽기 도구 선택
+        R->>C: 제한 관측
+        C-->>R: 마스킹 자료
+    end
+    R->>L: 근거/확신도/불확실성 보고
+    Note over R,L: AI 출력은 승인 또는 실행 명령이 아님

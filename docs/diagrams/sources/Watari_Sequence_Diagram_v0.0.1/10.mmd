@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant W as Core
+    participant C as Runtime
+    participant L as Light
+    W->>W: 재시작 및 자체 DB 검사
+    W->>C: 권위 등록/연결/격리 조회
+    W->>L: 사건/보안 기록 조회
+    W->>W: 대조 및 불일치 표시
+    Note over W,C: 기존 컨테이너 자동 시작 없음

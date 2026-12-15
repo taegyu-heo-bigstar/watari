@@ -1,0 +1,35 @@
+erDiagram
+    INCIDENTS ||--o{ THREAT_EVENTS : groups
+    INCIDENTS ||--o{ SECURITY_ACTIONS : responds
+    POLICIES ||--o{ SECURITY_ACTIONS : version
+    THREAT_EVENTS {
+        TEXT event_id PK
+        TEXT incident_id FK
+        TEXT source
+        TEXT target_id
+        TEXT target_docker_id
+        TEXT evidence_summary
+        TEXT severity
+    }
+    INCIDENTS {
+        TEXT incident_id PK
+        TEXT target_id
+        TEXT target_docker_id
+        TEXT state
+        TEXT opened_at
+        TEXT closed_at
+    }
+    POLICIES {
+        TEXT policy_version PK
+        TEXT policy_json
+        TEXT created_at
+    }
+    SECURITY_ACTIONS {
+        TEXT action_id PK
+        TEXT incident_id FK
+        TEXT policy_version FK
+        TEXT command_id UK
+        TEXT approval_status
+        TEXT execution_status
+        TEXT approver_id
+    }

@@ -1,0 +1,27 @@
+sequenceDiagram
+    participant R1 as Ringo 1
+    participant M1 as Misa 1
+    participant M2 as Misa 2
+    participant E as Eyes API
+    participant Q as bounded FIFO
+    participant I as Worker
+    I->>I: 모델 한 번 적재
+    R1-->>M1: 영상
+    par 요청 A
+        M1->>E: 추론 요청 A
+        E->>Q: 유효한 요청 A
+    and 요청 B
+        M2->>E: 추론 요청 B
+        E->>Q: 유효한 요청 B
+    end
+    loop FIFO 도착 순서
+        I->>Q: 만료되지 않은 요청
+        I->>I: 추론
+        I-->>E: request_id 및 결과
+        alt 요청 A
+            E-->>M1: 결과 A
+        else 요청 B
+            E-->>M2: 결과 B
+        end
+    end
+    Note over E,Q: 포화/만료 시 오류, 실제 반환은 해당 클라이언트

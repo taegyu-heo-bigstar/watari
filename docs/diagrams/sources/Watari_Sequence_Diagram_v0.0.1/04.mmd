@@ -1,0 +1,24 @@
+sequenceDiagram
+    actor A
+    participant W as Core
+    participant C as Runtime
+    participant B as runtime.db
+    participant F as ConfigStore
+    participant D as Docker
+    participant M as Misa
+    A->>W: 새 Eyes 지정
+    W->>C: 할당 명령
+    C->>C: 인가/격리/호환성/잠금
+    C->>F: 기존 설정 백업
+    C->>B: 목표 PENDING
+    C->>F: 승인 경로 파일 교체
+    C->>D: 해당 Misa 재시작
+    C->>M: 실제 연결 확인
+    alt 검증 성공
+        C->>B: APPLIED
+    else 실패
+        C->>F: 복원 시도
+        C->>D: 필요한 재시작 및 검증
+        C->>B: FAILED 및 복원 결과
+    end
+    C-->>W: 결과

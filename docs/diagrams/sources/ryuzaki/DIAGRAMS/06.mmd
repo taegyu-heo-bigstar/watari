@@ -1,0 +1,38 @@
+sequenceDiagram
+    participant P as poll / lifespan
+    participant I as Investigator
+    participant R as Runtime
+    participant D as Docker Adapter
+    participant M as Optional LLM
+    participant L as Light
+    P->>R: GET /instances
+    R-->>P: 등록 인스턴스 목록
+    loop 앞 20개 항목
+        alt 격리되지 않은 대상
+            P->>I: investigate(sid)
+            I->>R: GET /instances/{sid}
+            R-->>I: 최초 상태
+            loop 최대 3회 (조기 종료 가능)
+                opt LocalModelPlanner 설정
+                    I->>M: 제한된 구조화 관측 데이터
+                    M-->>I: action JSON
+                end
+                alt observe
+                    I->>R: GET /observations/{sid}
+                    R->>D: inspect / stats / top
+                    D-->>R: 상태·메모리·프로세스 수 등
+                    R-->>I: 관측 결과
+                else report 또는 finish
+                    Note over I: 조사 반복 종료
+                end
+            end
+            opt 고정 이상 조건 또는 model_report
+                I->>L: POST /threats
+                L-->>I: incident_id
+            end
+            I-->>P: 조사 결과 또는 오류
+        else 격리 대상
+            Note over P: 자동 조사 생략
+        end
+    end
+    Note over P: 사이클 완료 후 60초 대기

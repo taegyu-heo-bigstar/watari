@@ -12,20 +12,9 @@
 
 Core 관리자 웹은 운영·통합 조회 중심, Light는 별도 인증 및 승인 웹/API를 제공한다. Core 중단 시 Light 직접 접속 주소(배포 시 확정)를 운영자에게 사전 안내한다. Core가 보안 승인권을 대리 행사하지 않는다. Runtime에는 브라우저용 제어 UI를 공개하지 않는다.
 
-```mermaid
-flowchart TD
-    A[Core 로그인] --> B[대시보드]
-    B --> I[인스턴스/상세]
-    B --> C[연결 및 Eyes]
-    B --> D[모델/분석 데이터]
-    B --> E[감사/위협 조회]
-    E --> F[Light 독립 로그인]
-    G[Core 장애 시 직접 URL] --> F
-    F --> H[사건 및 정책]
-    H --> J[대응 승인/반려]
-    J --> K[집행 및 격리 상태]
-    K --> M[복구 검토/해제 승인]
-```
+![1. 화면 원칙](diagrams/images/Watari_UI_Specification_v0.0.1/01.png)
+
+[Mermaid source](diagrams/sources/Watari_UI_Specification_v0.0.1/01.mmd)
 
 ## 2. 화면 목록
 

@@ -1,0 +1,18 @@
+flowchart TD
+    A[관리자] --> W[Watari Core]
+    A --> L[Light 독립 승인 UI/API]
+    subgraph Watari repository
+        W -->|일반 제어 및 읽기| C[Runtime Controller]
+        W -->|규칙 기반 보고| L
+        W -->|관측 자료| R[Ryuzaki Agent]
+        R -->|근거 및 위협 보고| L
+        R -->|제한 읽기| C
+        L -->|승인된 보안 명령| C
+        W --> WD[(watari.db)]
+        L --> LD[(light.db)]
+        C --> CD[(runtime.db)]
+    end
+    C -->|유일한 Docker Socket 접근| D[Docker Engine]
+    D -.-> S[Ringo / Misa-Misa / Eyes]
+    RI[Ringo] --> MI[Misa-Misa]
+    MI <-->|추론| E[Shinigami Eyes]

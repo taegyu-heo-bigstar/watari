@@ -1,0 +1,26 @@
+classDiagram
+    direction LR
+    class Investigator {
+        +runtime
+        +light
+        +planner
+        +default_planner(state, observations)
+        +investigate(sid)
+    }
+    class LocalModelPlanner {
+        +url
+        +model
+        +transport
+        +__call__(state, observations)
+    }
+    class Client {
+        +url
+        +token
+        +transport
+        +call(method, path, body)
+    }
+    class FastAPI
+    Investigator --> Client : runtime client
+    Investigator --> Client : light client
+    Investigator ..> LocalModelPlanner : optional callable
+    FastAPI ..> Investigator : route closure
