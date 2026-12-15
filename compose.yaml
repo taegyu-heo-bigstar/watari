@@ -1,6 +1,6 @@
 name: watari
 services:
-  watari-runtime:
+  kira-task-force:
     build: .
     command: ["uvicorn","runtime_controller.main:app","--host","0.0.0.0","--port","8000","--workers","1"]
     environment:

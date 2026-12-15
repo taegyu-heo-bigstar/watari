@@ -8,7 +8,7 @@
 
 ## 1. 목적 및 경계
 
-Light는 Watari 내부의 침해 사고 대응 서비스다. Ryuzaki의 규칙 감시와 Agent 조사 보고를 접수하고 사건을 통합하며, 관리자 승인에 묶인 보안 조치를 Watari Runtime에 직접 요청한다. 일반 운영 제어는 Core, 위협 조사와 보고는 Ryuzaki, Docker 명령의 실제 실행 및 격리 권위 상태는 Runtime이 담당한다.
+Light는 Watari 내부의 침해 사고 대응 서비스다. Ryuzaki의 규칙 감시와 Agent 조사 보고를 접수하고 사건을 통합하며, 관리자 승인에 묶인 보안 조치를 Kira Task Force에 직접 요청한다. 일반 운영 제어는 Core, 위협 조사와 보고는 Ryuzaki, Docker 명령의 실제 실행 및 격리 권위 상태는 Runtime이 담당한다.
 
 - 별도 Docker 컨테이너 `light`, Python/FastAPI/Uvicorn (1 worker).
 - 호스트 loopback 127.0.0.1:8101 → 컨테이너 8000.

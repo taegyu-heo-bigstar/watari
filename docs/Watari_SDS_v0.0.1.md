@@ -15,7 +15,7 @@
 
 [Mermaid source](diagrams/sources/Watari_SDS_v0.0.1/01.mmd)
 
-Watari Runtime는 Core 내부 라이브러리가 아닌 별도 프로세스·컨테이너·API·영속 볼륨이다. Watari repo 내 유지. Light는 자체 Incident/Policy/Approval/Response 모듈과 별도 최소 승인 UI/API를 가지며 Core의 브라우저 UI는 선택적 통합 뷰이다. Core 중단 시 승인 화면은 직접 Light 주소로 접근한다. Controller 및 Light는 Core 시작 의존성을 두지 않는다.
+Kira Task Force는 Core 내부 라이브러리가 아닌 별도 프로세스·컨테이너·API·영속 볼륨이다. Watari repo 내 유지. Light는 자체 Incident/Policy/Approval/Response 모듈과 별도 최소 승인 UI/API를 가지며 Core의 브라우저 UI는 선택적 통합 뷰이다. Core 중단 시 승인 화면은 직접 Light 주소로 접근한다. Controller 및 Light는 Core 시작 의존성을 두지 않는다.
 
 ## 2. 모듈 및 클래스
 
@@ -84,7 +84,7 @@ Eyes: POST /infer, GET /health,/metrics,/models. 구체 경로/스키마는 Ring
 
 runtime.db: 등록, 연결, 격리, 명령 원장, 실행 감사. watari.db: 모델, Eyes 모델 메타데이터, 분석 이벤트, 데이터 감사. light.db: 위협, 사건, 정책, 보안 조치. ryuzaki.db: 규칙 탐지 보고의 영속 전송 큐. ERD 참조. DB 간 직접 쓰기·분산 FK 금지, UUID/정확한 Docker ID·version 스냅샷으로 참조하고 재검증한다. 각 DB 단일 소유, FK ON, 유한 busy_timeout, 번호 SQL migration, 파라미터 바인딩. DB별 백업과 복원 후 참조/격리/실제 상태 대조. 분석 삭제는 Core에서 승인 범위/건수 검증 및 단일 DB 트랜잭션으로 기록; 감사/격리/사건·모델 파일 보존.
 
-RuleMonitor는 제한된 Runtime inspect/stats/top/events/logs를 사용, 규칙 버전/시간창/증거를 Light에 전달. Docker events 누락 시 재조회, 이상/정상/미확인 구별. Ryuzaki는 Watari Runtime의 허용 읽기 도구를 선택하며 입력/출력은 비신뢰, 임의 셸과 URL 요청 금지, 도구/시간/데이터 크기 예산, 비밀 마스킹, 외부 전송 기본 비활성. 모델·Agent 프레임워크 TBD. Light는 자체 조회로 결과를 확인하고 모델 confidence만으로 집행하지 않는다.
+RuleMonitor는 제한된 Runtime inspect/stats/top/events/logs를 사용, 규칙 버전/시간창/증거를 Light에 전달. Docker events 누락 시 재조회, 이상/정상/미확인 구별. Ryuzaki는 Kira Task Force의 허용 읽기 도구를 선택하며 입력/출력은 비신뢰, 임의 셸과 URL 요청 금지, 도구/시간/데이터 크기 예산, 비밀 마스킹, 외부 전송 기본 비활성. 모델·Agent 프레임워크 TBD. Light는 자체 조회로 결과를 확인하고 모델 confidence만으로 집행하지 않는다.
 
 ## 6. 기술 및 배포 구조
 
@@ -126,4 +126,4 @@ ADR-01 단일 호스트, ADR-02 정적 자원, ADR-03 수동 할당, ADR-04 네 
 
 ## Rev. 3 책임 변경
 
-Watari는 관리 계층(watari-core)과 권한 제한 실행 계층(watari-runtime)을 소유한다. Runtime Controller는 Watari Runtime의 기술적 역할명이다. Core는 운영 상태 조회·연결·데이터 관리를 유지하되 위협 탐지 및 보고 권한을 갖지 않는다. Ryuzaki가 RuleDetector(30초 대기 후 반복, 전체 등록 목록)와 Investigator(60초 대기 후 반복, 앞 20개)를 서로 다른 작업 루프에서 실행한다. 둘은 Runtime의 읽기 API와 별도 Light 보고 토큰을 사용하며, 규칙 큐는 ryuzaki.db에 저장된다. 출처는 ryuzaki_rule / ryuzaki_agent이며 기존 보고 이력의 core / ryuzaki는 변경하지 않는다. 전체 Ryuzaki 중단 시 두 탐지가 모두 중단되지만 Agent/LLM 장애가 규칙 루프를 직접 중단시키지 않는다. Light의 Core 독립 집행 및 Runtime 단독 Docker Socket은 유지한다. 기존 요구사항 ID는 추적성 보존을 위해 유지한다. 이 문서는 목표 설계이며 미구현 기능은 [구현 현황](IMPLEMENTATION.md) 참조.
+Watari는 관리 계층(watari-core)과 권한 제한 실행 계층(kira-task-force)을 소유한다. Runtime Controller는 Kira Task Force의 기술적 역할명이다. Core는 운영 상태 조회·연결·데이터 관리를 유지하되 위협 탐지 및 보고 권한을 갖지 않는다. Ryuzaki가 RuleDetector(30초 대기 후 반복, 전체 등록 목록)와 Investigator(60초 대기 후 반복, 앞 20개)를 서로 다른 작업 루프에서 실행한다. 둘은 Runtime의 읽기 API와 별도 Light 보고 토큰을 사용하며, 규칙 큐는 ryuzaki.db에 저장된다. 출처는 ryuzaki_rule / ryuzaki_agent이며 기존 보고 이력의 core / ryuzaki는 변경하지 않는다. 전체 Ryuzaki 중단 시 두 탐지가 모두 중단되지만 Agent/LLM 장애가 규칙 루프를 직접 중단시키지 않는다. Light의 Core 독립 집행 및 Runtime 단독 Docker Socket은 유지한다. 기존 요구사항 ID는 추적성 보존을 위해 유지한다. 이 문서는 목표 설계이며 미구현 기능은 [구현 현황](IMPLEMENTATION.md) 참조.

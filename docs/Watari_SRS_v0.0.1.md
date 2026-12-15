@@ -10,7 +10,7 @@
 
 ## 1. 개요
 
-기능정의서 Rev. 3의 규범 명세. MUST는 필수, SHOULD는 권고, TBD는 미확정이다. 제품은 단일 Linux Docker 호스트에서 사전 생성한 Ringo/Misa-Misa/Eyes를 관리한다. Core, Ryuzaki, Light, Watari Runtime는 별도 서비스이고 Controller만 Docker Socket을 소유한다. P0는 운영 기반, P1은 보안·분석 확장이다.
+기능정의서 Rev. 3의 규범 명세. MUST는 필수, SHOULD는 권고, TBD는 미확정이다. 제품은 단일 Linux Docker 호스트에서 사전 생성한 Ringo/Misa-Misa/Eyes를 관리한다. Core, Ryuzaki, Light, Kira Task Force는 별도 서비스이고 Controller만 Docker Socket을 소유한다. P0는 운영 기반, P1은 보안·분석 확장이다.
 
 
 ![1. 개요](diagrams/images/Watari_SRS_v0.0.1/01.png)
@@ -156,4 +156,4 @@ MVP는 등록된 컨테이너 수준 대응만 허용한다. 개별 호스트 PI
 
 ## Rev. 3 책임 변경
 
-Watari는 관리 계층(watari-core)과 권한 제한 실행 계층(watari-runtime)을 소유한다. Runtime Controller는 Watari Runtime의 기술적 역할명이다. Core는 운영 상태 조회·연결·데이터 관리를 유지하되 위협 탐지 및 보고 권한을 갖지 않는다. Ryuzaki가 RuleDetector(30초 대기 후 반복, 전체 등록 목록)와 Investigator(60초 대기 후 반복, 앞 20개)를 서로 다른 작업 루프에서 실행한다. 둘은 Runtime의 읽기 API와 별도 Light 보고 토큰을 사용하며, 규칙 큐는 ryuzaki.db에 저장된다. 출처는 ryuzaki_rule / ryuzaki_agent이며 기존 보고 이력의 core / ryuzaki는 변경하지 않는다. 전체 Ryuzaki 중단 시 두 탐지가 모두 중단되지만 Agent/LLM 장애가 규칙 루프를 직접 중단시키지 않는다. Light의 Core 독립 집행 및 Runtime 단독 Docker Socket은 유지한다. 기존 요구사항 ID는 추적성 보존을 위해 유지한다. 이 문서는 목표 설계이며 미구현 기능은 [구현 현황](IMPLEMENTATION.md) 참조.
+Watari는 관리 계층(watari-core)과 권한 제한 실행 계층(kira-task-force)을 소유한다. Runtime Controller는 Kira Task Force의 기술적 역할명이다. Core는 운영 상태 조회·연결·데이터 관리를 유지하되 위협 탐지 및 보고 권한을 갖지 않는다. Ryuzaki가 RuleDetector(30초 대기 후 반복, 전체 등록 목록)와 Investigator(60초 대기 후 반복, 앞 20개)를 서로 다른 작업 루프에서 실행한다. 둘은 Runtime의 읽기 API와 별도 Light 보고 토큰을 사용하며, 규칙 큐는 ryuzaki.db에 저장된다. 출처는 ryuzaki_rule / ryuzaki_agent이며 기존 보고 이력의 core / ryuzaki는 변경하지 않는다. 전체 Ryuzaki 중단 시 두 탐지가 모두 중단되지만 Agent/LLM 장애가 규칙 루프를 직접 중단시키지 않는다. Light의 Core 독립 집행 및 Runtime 단독 Docker Socket은 유지한다. 기존 요구사항 ID는 추적성 보존을 위해 유지한다. 이 문서는 목표 설계이며 미구현 기능은 [구현 현황](IMPLEMENTATION.md) 참조.

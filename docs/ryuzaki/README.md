@@ -8,7 +8,7 @@
 
 ## 1. 목적 및 경계
 
-Ryuzaki는 Watari 프로젝트 내부의 읽기 전용 위협 조사 서비스다. 등록된 Ringo, Misa-Misa, Shinigami Eyes 컨테이너의 관측 데이터를 Watari Runtime로부터 얻어 조사하고, 의심 상황을 Light에 보고한다. Core에서 이전된 규칙 기반 감시와 Agent 기반 조사를 모두 담당한다. Ringo/Misa의 실제 영상·추론 데이터를 직접 처리하지 않는다.
+Ryuzaki는 Watari 프로젝트 내부의 읽기 전용 위협 조사 서비스다. 등록된 Ringo, Misa-Misa, Shinigami Eyes 컨테이너의 관측 데이터를 Kira Task Force로부터 얻어 조사하고, 의심 상황을 Light에 보고한다. Core에서 이전된 규칙 기반 감시와 Agent 기반 조사를 모두 담당한다. Ringo/Misa의 실제 영상·추론 데이터를 직접 처리하지 않는다.
 
 - 실행 단위: 별도 Docker 컨테이너 `ryuzaki`, Python/FastAPI/Uvicorn (1 worker).
 - 접근: 호스트 loopback `127.0.0.1:8102` → 컨테이너 8000. 내부 관리망으로 Runtime/Light와 통신.

@@ -2,7 +2,7 @@ flowchart TD
     A[관리자] --> W
     A --> L
     subgraph WATARI["Watari — 관리 및 실행"]
-        W[Watari Core] -->|일반 운영 명령| C[Watari Runtime]
+        W[Watari Core] -->|일반 운영 명령| C[Kira Task Force]
         W --> WD[(watari.db)]
         C --> CD[(runtime.db)]
     end

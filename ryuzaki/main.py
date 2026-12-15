@@ -6,7 +6,7 @@ from ryuzaki.service import Investigator,LocalModelPlanner,create_app
 from ryuzaki.rules import RuleDetector
 from watari_common.common import Client,env_secret
 
-runtime=Client(os.getenv("RUNTIME_URL","http://watari-runtime:8000"),env_secret("RUNTIME_RYUZAKI_TOKEN"))
+runtime=Client(os.getenv("RUNTIME_URL","http://kira-task-force:8000"),env_secret("RUNTIME_RYUZAKI_TOKEN"))
 light_url=os.getenv("LIGHT_URL","http://light:8000")
 rule_light=Client(light_url,env_secret("LIGHT_RYUZAKI_RULE_TOKEN"))
 agent_light=Client(light_url,env_secret("LIGHT_RYUZAKI_TOKEN"))

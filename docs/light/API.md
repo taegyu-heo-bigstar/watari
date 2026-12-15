@@ -74,7 +74,7 @@ approve는 PENDING 조치에만 허용한다. 승인 후 300초의 만료 시각
 
 | 이름 | 기본값/제약 |
 |---|---|
-| RUNTIME_URL | http://watari-runtime:8000 (코드 기본값) |
+| RUNTIME_URL | http://kira-task-force:8000 (코드 기본값) |
 | DB_PATH | /data/light.db (코드 기본값) |
 | RUNTIME_LIGHT_TOKEN | 필수 32자 이상 |
 | LIGHT_ADMIN_TOKEN | 필수 32자 이상 |

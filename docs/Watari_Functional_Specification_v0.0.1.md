@@ -10,7 +10,7 @@
 
 ## 1. 목적·범위
 
-Rev. 1의 관리·감시·Agent 탐지·분석 데이터 삭제 요구를 계승하고, Light 집행의 Core 의존성을 제거한다. 단일 Linux Docker 호스트, 사전 생성 컨테이너, Docker Compose, 3개 프로젝트(ringo, misa, watari)를 유지한다. Watari 내부 실행 단위는 watari-core, watari-runtime, ryuzaki, light 네 종류, 전체 서비스 유형은 일곱 종류이다. 제품 버전은 유지한다. 본 문서는 Rev. 2를 대체하는 통합 개정본이다.
+Rev. 1의 관리·감시·Agent 탐지·분석 데이터 삭제 요구를 계승하고, Light 집행의 Core 의존성을 제거한다. 단일 Linux Docker 호스트, 사전 생성 컨테이너, Docker Compose, 3개 프로젝트(ringo, misa, watari)를 유지한다. Watari 내부 실행 단위는 watari-core, kira-task-force, ryuzaki, light 네 종류, 전체 서비스 유형은 일곱 종류이다. 제품 버전은 유지한다. 본 문서는 Rev. 2를 대체하는 통합 개정본이다.
 
 
 ![1. 목적·범위](diagrams/images/Watari_Functional_Specification_v0.0.1/01.png)
@@ -24,7 +24,7 @@ Rev. 1의 관리·감시·Agent 탐지·분석 데이터 삭제 요구를 계승
 | Core | 정상 운영·연결 관리, 공유 모델/분석 메타데이터 | 보안 집행·해제 권한, 직접 Docker Socket |
 | Ryuzaki | 정적 규칙 탐지 및 동적 추가 관측·가설 검증·근거 보고 | 제어·삭제·승인·셸 |
 | Light | 위협 검증·사건 통합·정책·관리자 승인·격리/종료 요청·검증·복구 | 일반 시작/재시작, 임의 Docker API |
-| Watari Runtime | 등록/연결/격리 및 실행 기록의 권위 저장, 인가·충돌 조정·실행·확인 | 임의 명령 프록시, 이미지/컨테이너 생성·삭제 |
+| Kira Task Force | 등록/연결/격리 및 실행 기록의 권위 저장, 인가·충돌 조정·실행·확인 | 임의 명령 프록시, 이미지/컨테이너 생성·삭제 |
 
 Light는 Core와 무관한 자격증명 및 독립 승인 경로로 Controller에 접근한다. Controller는 양쪽의 명령을 구별하며 보안 격리가 일반 운영보다 우선한다. 물리 실행은 Controller, 보안 집행 결정과 요청의 소유권은 Light이다.
 
@@ -98,4 +98,4 @@ NFR-001~011: 독립 실행; 2개 이상 Misa/Eyes; Controller만 Socket; 사설�
 
 ## Rev. 3 책임 변경
 
-Watari는 관리 계층(watari-core)과 권한 제한 실행 계층(watari-runtime)을 소유한다. Runtime Controller는 Watari Runtime의 기술적 역할명이다. Core는 운영 상태 조회·연결·데이터 관리를 유지하되 위협 탐지 및 보고 권한을 갖지 않는다. Ryuzaki가 RuleDetector(30초 대기 후 반복, 전체 등록 목록)와 Investigator(60초 대기 후 반복, 앞 20개)를 서로 다른 작업 루프에서 실행한다. 둘은 Runtime의 읽기 API와 별도 Light 보고 토큰을 사용하며, 규칙 큐는 ryuzaki.db에 저장된다. 출처는 ryuzaki_rule / ryuzaki_agent이며 기존 보고 이력의 core / ryuzaki는 변경하지 않는다. 전체 Ryuzaki 중단 시 두 탐지가 모두 중단되지만 Agent/LLM 장애가 규칙 루프를 직접 중단시키지 않는다. Light의 Core 독립 집행 및 Runtime 단독 Docker Socket은 유지한다. 기존 요구사항 ID는 추적성 보존을 위해 유지한다. 이 문서는 목표 설계이며 미구현 기능은 [구현 현황](IMPLEMENTATION.md) 참조.
+Watari는 관리 계층(watari-core)과 권한 제한 실행 계층(kira-task-force)을 소유한다. Runtime Controller는 Kira Task Force의 기술적 역할명이다. Core는 운영 상태 조회·연결·데이터 관리를 유지하되 위협 탐지 및 보고 권한을 갖지 않는다. Ryuzaki가 RuleDetector(30초 대기 후 반복, 전체 등록 목록)와 Investigator(60초 대기 후 반복, 앞 20개)를 서로 다른 작업 루프에서 실행한다. 둘은 Runtime의 읽기 API와 별도 Light 보고 토큰을 사용하며, 규칙 큐는 ryuzaki.db에 저장된다. 출처는 ryuzaki_rule / ryuzaki_agent이며 기존 보고 이력의 core / ryuzaki는 변경하지 않는다. 전체 Ryuzaki 중단 시 두 탐지가 모두 중단되지만 Agent/LLM 장애가 규칙 루프를 직접 중단시키지 않는다. Light의 Core 독립 집행 및 Runtime 단독 Docker Socket은 유지한다. 기존 요구사항 ID는 추적성 보존을 위해 유지한다. 이 문서는 목표 설계이며 미구현 기능은 [구현 현황](IMPLEMENTATION.md) 참조.

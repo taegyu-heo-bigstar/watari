@@ -8,7 +8,7 @@ flowchart TD
     A -->|반려| DB
     A -->|승인| H[HMAC 승인 증표]
     H --> E[별도 집행 요청]
-    E --> C[Watari Runtime]
+    E --> C[Kira Task Force]
     C --> Q[(runtime.db 격리 및 명령 원장)]
     C --> D[Docker Engine]
     D --> C

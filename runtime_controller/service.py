@@ -355,7 +355,7 @@ class Runtime:
 
 
 def create_app(runtime, tokens):
-    app = FastAPI(title="Watari Runtime",version="0.0.1")
+    app = FastAPI(title="Kira Task Force",version="0.0.1")
     def auth(req, roles):
         return authorize(req,tokens,roles)
 

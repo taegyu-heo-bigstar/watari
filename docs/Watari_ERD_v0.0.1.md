@@ -10,7 +10,7 @@
 
 ## 1. 소유권
 
-Core, Ryuzaki, Light, Watari Runtime이 서로 다른 SQLite 파일을 소유한다. Runtime은 운영 대상·연결·격리·집행 권위 데이터, Light는 사건·승인·정책, Core는 모델·분석·데이터 감사의 권위 데이터다. Rev. 1의 9개 테이블 단일 DB를 분리·확장한 논리/물리 초안(총 14개 목표 테이블). 타 DB의 식별자는 참조 문자열/스냅샷이며 DB 간 FK가 아니다.
+Core, Ryuzaki, Light, Kira Task Force이 서로 다른 SQLite 파일을 소유한다. Runtime은 운영 대상·연결·격리·집행 권위 데이터, Light는 사건·승인·정책, Core는 모델·분석·데이터 감사의 권위 데이터다. Rev. 1의 9개 테이블 단일 DB를 분리·확장한 논리/물리 초안(총 14개 목표 테이블). 타 DB의 식별자는 참조 문자열/스냅샷이며 DB 간 FK가 아니다.
 
 ## 2. Runtime DB (5개)
 
@@ -74,4 +74,4 @@ DR-001/002/009→Runtime instances/connections/commands; DR-003→Core models/ey
 
 ## Rev. 3 책임 변경
 
-Watari는 관리 계층(watari-core)과 권한 제한 실행 계층(watari-runtime)을 소유한다. Runtime Controller는 Watari Runtime의 기술적 역할명이다. Core는 운영 상태 조회·연결·데이터 관리를 유지하되 위협 탐지 및 보고 권한을 갖지 않는다. Ryuzaki가 RuleDetector(30초 대기 후 반복, 전체 등록 목록)와 Investigator(60초 대기 후 반복, 앞 20개)를 서로 다른 작업 루프에서 실행한다. 둘은 Runtime의 읽기 API와 별도 Light 보고 토큰을 사용하며, 규칙 큐는 ryuzaki.db에 저장된다. 출처는 ryuzaki_rule / ryuzaki_agent이며 기존 보고 이력의 core / ryuzaki는 변경하지 않는다. 전체 Ryuzaki 중단 시 두 탐지가 모두 중단되지만 Agent/LLM 장애가 규칙 루프를 직접 중단시키지 않는다. Light의 Core 독립 집행 및 Runtime 단독 Docker Socket은 유지한다. 기존 요구사항 ID는 추적성 보존을 위해 유지한다. 이 문서는 목표 설계이며 미구현 기능은 [구현 현황](IMPLEMENTATION.md) 참조.
+Watari는 관리 계층(watari-core)과 권한 제한 실행 계층(kira-task-force)을 소유한다. Runtime Controller는 Kira Task Force의 기술적 역할명이다. Core는 운영 상태 조회·연결·데이터 관리를 유지하되 위협 탐지 및 보고 권한을 갖지 않는다. Ryuzaki가 RuleDetector(30초 대기 후 반복, 전체 등록 목록)와 Investigator(60초 대기 후 반복, 앞 20개)를 서로 다른 작업 루프에서 실행한다. 둘은 Runtime의 읽기 API와 별도 Light 보고 토큰을 사용하며, 규칙 큐는 ryuzaki.db에 저장된다. 출처는 ryuzaki_rule / ryuzaki_agent이며 기존 보고 이력의 core / ryuzaki는 변경하지 않는다. 전체 Ryuzaki 중단 시 두 탐지가 모두 중단되지만 Agent/LLM 장애가 규칙 루프를 직접 중단시키지 않는다. Light의 Core 독립 집행 및 Runtime 단독 Docker Socket은 유지한다. 기존 요구사항 ID는 추적성 보존을 위해 유지한다. 이 문서는 목표 설계이며 미구현 기능은 [구현 현황](IMPLEMENTATION.md) 참조.

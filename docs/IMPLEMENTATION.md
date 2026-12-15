@@ -34,4 +34,4 @@ These are opt-in previews. Existing standalone modes unchanged. For an actual en
 
 ## Rev. 3
 
-Watari Core and Watari Runtime remain separate Compose services (`watari-core`, `watari-runtime`). Ryuzaki owns both threat-detection paths. `POST /monitor/poll` is moved from Core (8100) to Ryuzaki (8102). The new `LIGHT_RYUZAKI_RULE_TOKEN` replaces the obsolete `LIGHT_CORE_TOKEN`; existing agent report token `LIGHT_RYUZAKI_TOKEN` is retained. Read [REV3.md](REV3.md) before upgrading. Rule detection still checks dead/restarting/unknown; additional detection rules remain future work.
+Watari Core and Kira Task Force remain separate Compose services (`watari-core`, `kira-task-force`). Ryuzaki owns both threat-detection paths. `POST /monitor/poll` is moved from Core (8100) to Ryuzaki (8102). The new `LIGHT_RYUZAKI_RULE_TOKEN` replaces the obsolete `LIGHT_CORE_TOKEN`; existing agent report token `LIGHT_RYUZAKI_TOKEN` is retained. Read [REV3.md](REV3.md) before upgrading. Rule detection still checks dead/restarting/unknown; additional detection rules remain future work.

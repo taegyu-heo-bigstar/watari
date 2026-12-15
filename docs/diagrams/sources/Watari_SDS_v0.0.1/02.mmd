@@ -7,7 +7,7 @@ classDiagram
     class LightPolicy
     class LightApproval
     class LightResponse
-    class WatariRuntimeAPI
+    class KiraTaskForceAPI
     class AuthorizationPolicy
     class MutationGate
     class CommandLedger
@@ -21,9 +21,9 @@ classDiagram
     LightPolicy --> LightApproval
     LightApproval --> LightResponse
     LightResponse --> RuntimeClient
-    RuntimeClient ..> WatariRuntimeAPI : HTTP
-    WatariRuntimeAPI --> AuthorizationPolicy
-    WatariRuntimeAPI --> MutationGate
+    RuntimeClient ..> KiraTaskForceAPI : HTTP
+    KiraTaskForceAPI --> AuthorizationPolicy
+    KiraTaskForceAPI --> MutationGate
     MutationGate --> CommandLedger
     MutationGate --> QuarantineService
     MutationGate --> ConfigStore

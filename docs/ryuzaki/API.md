@@ -53,7 +53,7 @@ event_id는 실제로 해시 생성. Light는 토큰으로 출처를 식별한�
 
 | 이름 | 기본값/제약 |
 |---|---|
-| RUNTIME_URL | http://watari-runtime:8000 (코드 기본값) |
+| RUNTIME_URL | http://kira-task-force:8000 (코드 기본값) |
 | LIGHT_URL | http://light:8000 (코드 기본값) |
 | RUNTIME_RYUZAKI_TOKEN | 필수, 32자 이상 |
 | LIGHT_RYUZAKI_TOKEN | Agent 보고, 필수 32자 이상 |
