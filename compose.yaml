@@ -1,0 +1,66 @@
+name: watari
+services:
+  runtime:
+    build: .
+    command: ["uvicorn","runtime_controller.main:app","--host","0.0.0.0","--port","8000","--workers","1"]
+    environment:
+      RUNTIME_CORE_TOKEN: ${RUNTIME_CORE_TOKEN:?required}
+      RUNTIME_LIGHT_TOKEN: ${RUNTIME_LIGHT_TOKEN:?required}
+      RUNTIME_RYUZAKI_TOKEN: ${RUNTIME_RYUZAKI_TOKEN:?required}
+      LIGHT_SIGNING_KEY: ${LIGHT_SIGNING_KEY:?required}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - runtime-db:/data
+      - ./managed-configs:/managed-configs
+    networks: [management]
+    restart: "no"
+    security_opt: [no-new-privileges:true]
+  core:
+    build: .
+    environment:
+      RUNTIME_CORE_TOKEN: ${RUNTIME_CORE_TOKEN:?required}
+      CORE_ADMIN_TOKEN: ${CORE_ADMIN_TOKEN:?required}
+      MISA_INGEST_TOKEN: ${MISA_INGEST_TOKEN:?required}
+      LIGHT_CORE_TOKEN: ${LIGHT_CORE_TOKEN:?required}
+    volumes:
+      - core-db:/data
+      - ./models:/models:ro
+    ports: ["127.0.0.1:8100:8000"]
+    networks: [management]
+    restart: "no"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  light:
+    build: .
+    command: ["uvicorn","light.main:app","--host","0.0.0.0","--port","8000","--workers","1"]
+    environment:
+      RUNTIME_LIGHT_TOKEN: ${RUNTIME_LIGHT_TOKEN:?required}
+      LIGHT_ADMIN_TOKEN: ${LIGHT_ADMIN_TOKEN:?required}
+      LIGHT_CORE_TOKEN: ${LIGHT_CORE_TOKEN:?required}
+      LIGHT_RYUZAKI_TOKEN: ${LIGHT_RYUZAKI_TOKEN:?required}
+      LIGHT_SIGNING_KEY: ${LIGHT_SIGNING_KEY:?required}
+    volumes: [light-db:/data]
+    ports: ["127.0.0.1:8101:8000"]
+    networks: [management]
+    restart: "no"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  ryuzaki:
+    build: .
+    command: ["uvicorn","ryuzaki.main:app","--host","0.0.0.0","--port","8000","--workers","1"]
+    environment:
+      RUNTIME_RYUZAKI_TOKEN: ${RUNTIME_RYUZAKI_TOKEN:?required}
+      LIGHT_RYUZAKI_TOKEN: ${LIGHT_RYUZAKI_TOKEN:?required}
+      RYUZAKI_ADMIN_TOKEN: ${RYUZAKI_ADMIN_TOKEN:?required}
+    ports: ["127.0.0.1:8102:8000"]
+    networks: [management]
+    restart: "no"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+networks:
+  management:
+    driver: bridge
+volumes:
+  runtime-db:
+  core-db:
+  light-db:

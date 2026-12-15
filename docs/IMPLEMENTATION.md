@@ -1,0 +1,26 @@
+# Watari v0.0.1 — implementation preview
+
+This is an initial implementation, not production-ready or full Rev.2 conformance.
+
+Implemented: independent FastAPI Core, Light, Ryuzaki, Runtime services; SQLite per service; role-token authorization; registered exact container identity with management labels; normal lifecycle; explicit approved Light quarantine/stop/release and limited labeled Docker network disconnect; command fingerprint and audit; basic model registry and analysis metadata deletion; periodic fixed status rules; bounded read-only Ryuzaki heuristic; opt-in JSON connection configuration and health fingerprint contract. Only Runtime mounts Docker socket.
+
+Limitations: Ryuzaki is currently a heuristic planner, not a deployed LLM agent; full policy management, browser GUI (FastAPI docs/API only), fine-grained process detection/host PID actions, comprehensive logs/events/CPU rules, backup/restore, complete schema and all AT-01~26 not implemented. Configuration changes require a compatible application, a directory mount and observed health fingerprint. Existing Ringo/Misa require managed integration; never treat registration alone as application-level compatibility. Docker access is high privilege; Docker root/CLI outside Watari bypasses enforcement. Restart policy must be no on managed targets. Secrets must be unique; use only private management network and loopback-published API. Do not use with untrusted containers. No arbitrary shell, network-wide scan, or autonomous security actions. Release does not start the target.
+
+## Run
+```sh
+cp .env.example .env
+# Fill all tokens individually with independent random values >=32 chars.
+mkdir -p managed-configs models
+docker compose up -d --build
+```
+Core: localhost:8100/docs; Light: localhost:8101/docs; Ryuzaki: localhost:8102/docs. For API calls use Authorization: Bearer <role-specific token>. Runtime is not published. Use HTTP only on trusted local/private paths; TLS/access proxy not included. Operator prepares explicitly labeled targets: watari.managed=true, watari.service_id=<logical-id>, watari.service_type=ringo|misa|eyes, restart: "no". Register using full Docker ID. Controller rejects unknown and mismatched identities.
+
+## Tests
+```sh
+pip install -e '.[test]'
+pytest -q
+# Only on disposable Docker environment:
+docker pull alpine:3.20
+WATARI_REAL_DOCKER_TEST=1 pytest -q tests/test_docker_integration.py
+```
+CI runs simulated API integration and disposable Docker lifecycle. See GitHub Actions for actual results; no claim of complete acceptance-test conformance.

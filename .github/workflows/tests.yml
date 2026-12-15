@@ -1,0 +1,22 @@
+name: Watari tests
+on:
+  push:
+    branches: [dev]
+  pull_request:
+    branches: [dev, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unit-and-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e '.[test]'
+      - run: python -m compileall core light ryuzaki runtime_controller watari_common
+      - run: pytest -q -rA
+      - run: docker pull alpine:3.20
+      - run: WATARI_REAL_DOCKER_TEST=1 pytest -q tests/test_docker_integration.py
