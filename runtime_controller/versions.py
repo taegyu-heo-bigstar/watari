@@ -177,17 +177,27 @@ class VersionRegistry:
             return self.refresh(sid)
 
     def compare(self,a,b,name):
-        if not a or not b or any(now()-x.get("observed_at",0)>=TTL or x.get("metadata_state") not in ("PARTIAL","VERIFIED_METADATA") for x in (a,b)):
+        backend = b.get("backend") if b and name == "ringo.rtsp" else None
+        peers = (a, b, backend) if name == "ringo.rtsp" else (a, b)
+        if any(not x or now()-x.get("observed_at",0)>=TTL or x.get("metadata_state") not in ("PARTIAL","VERIFIED_METADATA") for x in peers):
             return "UNKNOWN", "metadata absent, stale, or invalid"
-        ca,cb=a["contracts"].get(name),b["contracts"].get(name)
-        if not ca or not cb:
+        declarations = [x["contracts"].get(name) for x in peers]
+        if not all(declarations):
             return "UNKNOWN","contract not declared"
-        if ca!=cb:
+        if len(set(declarations)) != 1:
             return "INCOMPATIBLE","declared contract versions differ"
-        for t in self.matrix:
-            if (t.get("contract"),t.get("version"),t.get("producer_image"),t.get("consumer_image"),t.get("producer_revision"),t.get("consumer_revision")) == (
-                name,ca,b["image_id"],a["image_id"],b["revision"],a["revision"]) and all(x["metadata_state"]=="VERIFIED_METADATA" and x["dirty"] is False for x in (a,b)) and t.get("evidence"):
-                return "TESTED_COMPATIBLE",t["evidence"]
+        expected = {
+            "contract": name, "version": declarations[0],
+            "producer_image": b["image_id"], "producer_revision": b["revision"],
+            "consumer_image": a["image_id"], "consumer_revision": a["revision"],
+        }
+        if backend:
+            # The gateway alone does not identify the Ringo media deployment.
+            expected.update(backend_image=backend["image_id"], backend_revision=backend["revision"])
+        if all(x["metadata_state"] == "VERIFIED_METADATA" and x["dirty"] is False for x in peers):
+            for entry in self.matrix:
+                if entry.get("evidence") and all(entry.get(k) == v for k, v in expected.items()):
+                    return "TESTED_COMPATIBLE", entry["evidence"]
         return "UNKNOWN","matching declarations; actual interoperability not verified"
 
     def decorate(self,info):
@@ -201,8 +211,6 @@ class VersionRegistry:
                     ref=cfg.get(key)
                     if ref:
                         peer=self.saved(ref)
-                        if peer and key=="ringo_id" and peer.get("backend",{}).get("metadata_state") not in ("VERIFIED_METADATA","PARTIAL"):
-                            peer=None
                         state,reason=self.compare(info,peer,name)
                         checks.append({"peer":ref,"contract":name,"state":state,"reason":reason})
             checks.append({"peer":"kira-task-force","contract":"misa.managed-config",

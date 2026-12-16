@@ -166,3 +166,23 @@ def test_credential_url_refused(env):
     register(c,a,"m","misa","exited")
     (r.root/"m.json").write_text("{}")
     assert c.put("/connections/m",headers=auth("core"),json={"command_id":"con","eyes_id":"e","video_url":"rtsp://user:secret@source/input"}).status_code==422
+
+
+@pytest.mark.parametrize("field,alias", [
+    ("eyes_id", "eyes_01"), ("ringo_id", "ringo.01"), ("eyes_id", "e"*64)
+])
+def test_media_alias_rejected_before_stopping_misa(env, field, alias):
+    runtime, adapter, client = env
+    register(client, adapter, "m", "misa")
+    # Logical IDs remain valid for registration. Only media aliases are stricter.
+    config = {"eyes_id":"eyes-01", "ringo_id":"ringo-01", field:alias}
+    register(client, adapter, config["eyes_id"], "eyes")
+    register(client, adapter, config["ringo_id"], "ringo")
+    path = runtime.root / "m.json"
+    path.write_text("{}")
+    response = client.put("/connections/m", headers=auth("core"),
+                          json={"command_id":"invalid-alias", **config})
+    assert response.status_code == 422
+    assert field in response.json()["detail"]
+    assert not adapter.calls and path.read_text() == "{}"
+    assert not runtime.db.one("SELECT * FROM connections WHERE misa_id='m'")

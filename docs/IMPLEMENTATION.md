@@ -1,5 +1,7 @@
 # Watari v0.0.1 — implementation preview
 
+[Future execution modes and independent oversight (한국어)](SINGLE-HOST.ko.md) · The current Light service requires administrator approval. Mikami and Matsuda are planned roles.
+
 This is an initial implementation, not production-ready or full Rev.3 conformance.
 
 Implemented: independent FastAPI Core, Light, Ryuzaki, Runtime services; SQLite per service (including Ryuzaki rule outbox); role-token authorization; registered exact container identity with management labels; normal lifecycle; explicit approved Light quarantine/stop/release and limited labeled Docker network disconnect; command fingerprint and audit; basic model registry and analysis metadata deletion; Ryuzaki's independent periodic fixed status rules with persistent report queue; bounded read-only Ryuzaki heuristic plus opt-in local-model planner; opt-in JSON connection configuration and health fingerprint contract. Only Runtime mounts Docker socket.

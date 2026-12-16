@@ -54,3 +54,32 @@ def test_contract_mismatch_and_unverified_tuple(tmp_path):
     assert rt.versions.compare(a,b,"misa.eyes-http")[0]=="INCOMPATIBLE"
     assert rt.versions.compare(a,a,"misa.eyes-http")[0]=="UNKNOWN"
     assert metadata("kira-task-force")["version"]==VERSION
+
+
+def test_ringo_compatibility_includes_linked_backend(tmp_path):
+    rt = Runtime(tmp_path/"runtime.db", Images(), KEY, tmp_path/"c")
+    contract = {"ringo.rtsp":"1"}
+    misa = parse_image(raw(contracts=contract), "misa")
+    gateway = parse_image(raw("ringo", "ringo-gateway", contracts=contract), "ringo")
+    backend = parse_image(raw("ringo", "ringo-backend", contracts=contract), "ringo-backend")
+    backend["image_id"] = "sha256:" + "c"*64
+    check = lambda: rt.versions.compare(misa, gateway, "ringo.rtsp")[0]
+    evidence = dict(contract="ringo.rtsp", version="1", evidence="test fixture",
+                    producer_image=gateway["image_id"], producer_revision=gateway["revision"],
+                    consumer_image=misa["image_id"], consumer_revision=misa["revision"])
+    rt.versions.matrix = [evidence]
+    assert check() == "UNKNOWN"
+    gateway["backend"] = backend
+    assert check() == "UNKNOWN"
+    evidence.update(backend_image=backend["image_id"], backend_revision=backend["revision"])
+    assert check() == "TESTED_COMPATIBLE"
+    backend["dirty"] = True
+    assert check() == "UNKNOWN"
+    backend["dirty"] = False
+    backend["contracts"] = {"ringo.rtsp":"2"}
+    assert check() == "INCOMPATIBLE"
+    backend["contracts"] = {}
+    assert check() == "UNKNOWN"
+    backend["contracts"] = contract
+    backend["observed_at"] = 0
+    assert check() == "UNKNOWN"

@@ -3,6 +3,7 @@ from .versions import VersionRegistry
 import hmac
 import json
 import os
+import re
 import sqlite3
 import threading
 from pathlib import Path
@@ -12,6 +13,9 @@ from pydantic import BaseModel, ConfigDict
 from typing import Literal
 
 from watari_common.common import DB, authorize, canonical, digest, env_secret, ident, now, sign
+
+# Misa uses these two service IDs as host aliases in managed-config v1.
+MEDIA_ALIAS = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,62}")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS instances(
@@ -282,6 +286,8 @@ class Runtime:
                 for key, typ in (("ringo_id","ringo"),("eyes_id","eyes")):
                     ref = cfg.get(key)
                     if ref:
+                        if not MEDIA_ALIAS.fullmatch(ref):
+                            raise HTTPException(422, f"invalid managed media alias: {key}")
                         dep=self.get(ref)
                         state=self.actual(dep)
                         if dep["service_type"]!=typ or self.quarantine(ref) or self.recovery_required(ref) or state["status"]!="running" or state["restart_policy"]!="no":
