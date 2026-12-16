@@ -1,5 +1,7 @@
 # Ryuzaki — API 및 설정
 
+[모델 설정과 정기 검토 API](../LLM-AND-REVIEWS.ko.md) · 관리자 전용 GET /llm/usage, GET /security-reviews, GET /security-reviews/{review_id}, POST /security-reviews/run
+
 - 문서 ID: RYZ-API-001
 - 제품 버전: v0.0.1 Development Preview
 - 작성일: 2026-12-15
@@ -64,7 +66,7 @@ event_id는 실제로 해시 생성. Light는 토큰으로 출처를 식별한�
 | RYUZAKI_LOCAL_LLM_URL | 빈 값이면 휴리스틱; 선택적 사설 HTTP URL |
 | RYUZAKI_LOCAL_LLM_MODEL | URL 지정 시 필수, 모델명 최대 128자 |
 
-Compose는 URL 기본값을 내부 서비스 DNS로 사용하며, 별도 환경변수 주입 없이는 .env의 RUNTIME_URL/LIGHT_URL 변경만으로 덮어쓰지 않는다. 토큰은 서로 다른 난수로 발급하고 커밋하지 않는다. 실제 모델을 사용하려면 별도 서버와 도달 가능한 사설 네트워크가 필요하다.
+Compose는 URL 기본값을 내부 서비스 DNS로 사용하며, 별도 환경변수 주입 없이는 .env의 RUNTIME_URL/LIGHT_URL 변경만으로 덮어쓰지 않는다. 토큰은 서로 다른 난수로 발급하고 커밋하지 않는다. Ollama에는 별도 서버와 도달 가능한 사설 네트워크가 필요하다.
 
 ## 4. 운용 확인
 

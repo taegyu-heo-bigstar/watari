@@ -1,5 +1,7 @@
 # Light — 서비스 설계 및 구현 현황
 
+[선택적 LLM 권고와 보안 검토함](../LLM-AND-REVIEWS.ko.md) · 검토 결과는 참고용이며 집행 권한이 없다.
+
 > 이 문서의 승인 절차는 기본 구성 기준이다. [집행 분리 모드](../GOVERNANCE.ko.md)에서는 Mikami가 승인과 실행을 담당한다.
 
 [기능·요구사항·화면과 상세 설계](SPEC.md) · [전체 문서](../README.md)
@@ -54,7 +56,9 @@ Ryuzaki 규칙/Agent 별도 보고 토큰으로 출처를 식별한다. 보고 �
 
 Runtime은 열린 격리 상태를 먼저 기록하고 일반 운영의 재실행을 차단한다. 물리적 중지 실패 시 격리 정책 유지와 실제 상태 확인을 구분한다. Docker 접근 권한을 가진 외부 운영자나 호스트 root는 이 애플리케이션 정책을 우회할 수 있다.
 
-## 5. 실제 DB (스키마 v3, 7개 테이블)
+## 5. 사건·승인 DB (스키마 v3 핵심 7개 테이블)
+
+추가 테이블은 security_reviews와 recommendations다. 모델 설정 시 llm_usage에 예약한 호출량을 기록한다. 분리 모드에서는 review_context와 automatic_decisions도 사용한다.
 
 [현재 ERD](DIAGRAMS.md) · [저장 및 이전 정책](DEATH_NOTE.md)
 

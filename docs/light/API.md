@@ -1,5 +1,7 @@
 # Light — API 및 설정
 
+[모델 권고와 검토함](../LLM-AND-REVIEWS.ko.md) · 관리자 전용 GET /llm/usage, GET /security-reviews, GET /cases/{case_id}/advice. POST /security-reviews는 Ryuzaki Agent 토큰으로만 접수한다.
+
 - 문서 ID: LGT-API-001
 - 제품 버전: v0.0.1 Development Preview
 - 작성일: 2026-12-15

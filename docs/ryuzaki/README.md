@@ -54,18 +54,14 @@ Ryuzaki는 Watari 프로젝트 내부의 읽기 전용 위협 조사 서비스�
 
 패킷, 시스템 콜, 호스트 프로세스, CPU 시계열, 원시 로그 및 실제 침입 증거 수집은 현 구현에 없다. 프로세스 수 임계값은 고정값이며 서비스별 정상 기준선이 아니다.
 
-## 4. 선택적 LLM
+## 4. 선택적 LLM과 정기 검토
 
-LocalModelPlanner는 운영자가 명시적으로 지정한 Ollama 호환 HTTP 서버의 /api/generate를 호출한다. 모델 ID에 기본값이 없으며 서버와 모델은 Watari Compose에서 자동 배포하지 않는다.
+[공급자 설정 및 정기 검토 안내](../LLM-AND-REVIEWS.ko.md) · [공통 구현](../../watari_common/llm.py)
 
-- 입력: 상태/헬스와 제한된 구조화 관측 데이터 (status, health, process_count, memory_bytes).
-- 출력: 정확히 하나의 action 키를 가진 JSON; observe/report/finish 중 하나만 허용.
-- 모델 요청 timeout 5초, temperature 0, num_predict 64, stream false.
-- 허용 호스트: 코드에서 private/loopback IP로 판정되거나 ollama, localhost, host.docker.internal인 이름. HTTP만 허용, redirect 및 환경 프록시 비활성. DNS 이름 허용 자체가 망 격리를 보장하지 않으므로 신뢰된 로컬 네트워크를 별도로 구성해야 한다. localhost는 Ryuzaki 자신의 컨테이너를 가리킨다.
-- 외부 제공자 자동 호출·자격증명 전송·원시 로그 전송 없음. 모델 출력 자체는 신뢰하지 않는다.
-- 모델 장애/잘못된 응답 시 503. 자동 휴리스틱 fallback은 없다.
-
-모델은 행동을 선택할 뿐 자체적으로 도구를 실행하거나 대응 명령을 생성하지 못한다.
+- 기본값은 휴리스틱이다. OpenAI, Gemini 또는 사설 Ollama를 명시적으로 선택할 수 있다. 정상 상태의 정기 관측은 로컬에서 처리한다.
+- 조사 모델은 허용된 상태값, 프로세스 수와 자원 통계만 읽는다. 응답은 observe, report, finish 중 하나다. 모델이 직접 실행하는 명령은 없다.
+- API 장애나 예산 소진 시 자동 조사는 휴리스틱으로 이어간다. 수동 조사는 공급자 오류 503 또는 한도 초과 429를 반환한다.
+- 한국 시간 06:00과 18:00에는 CISA KEV 변경과 로컬 구성 상태를 별도로 검토한다. Light의 검토함과 사건 보고는 분리된다.
 
 ## 5. 보안과 실패 처리
 

@@ -4,7 +4,8 @@ import json
 import threading
 from uuid import uuid4
 from typing import Literal
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
+from .advice import Advice
 from pydantic import BaseModel, ConfigDict, Field
 from light.storage import initialize
 from watari_common.common import authorize, canonical, digest, ident, now, sign, redact
@@ -26,7 +27,7 @@ class Proposal(BaseModel):
     reason:str|None=Field(default=None,min_length=1,max_length=1024)
     cause_of_death:str|None=Field(default=None,min_length=1,max_length=64)
 
-def create_app(path,runtime,tokens,signing_key,mikami=None):
+def create_app(path,runtime,tokens,signing_key,mikami=None,provider=None):
     if len(set(tokens.values()))!=len(tokens):
         raise ValueError("Light role tokens must differ")
     app=FastAPI(title="Light",version=VERSION)
@@ -46,6 +47,7 @@ def create_app(path,runtime,tokens,signing_key,mikami=None):
             raise HTTPException(404,"action not found")
         return row
 
+    advisory = Advice(app, db, admin, tokens, provider)
     governed = None
     if mikami is not None:
         from .governance import Governance
@@ -109,7 +111,7 @@ def create_app(path,runtime,tokens,signing_key,mikami=None):
 
     @app.post("/reports")
     @app.post("/threats",deprecated=True)
-    def report(body:Report,request:Request):
+    def report(body:Report,request:Request,tasks:BackgroundTasks):
         role=authorize(request,tokens,("ryuzaki_rule","ryuzaki_agent"))
         b=body.model_dump()
         ident(b["event_id"]); ident(b["target_id"])
@@ -133,6 +135,7 @@ def create_app(path,runtime,tokens,signing_key,mikami=None):
         result = {"case_id":iid,"incident_id":iid}
         if governed:
             result["autonomy"] = governed.evaluate(b, target)
+        tasks.add_task(advisory.incident, b, role, target)
         return result
 
     @app.get("/cases")
@@ -151,7 +154,7 @@ def create_app(path,runtime,tokens,signing_key,mikami=None):
         entries=db.all("SELECT entry_id,entry_id AS action_id,operation,approval,result,cause_of_death,death_at FROM death_note WHERE case_id=?",(iid,))
         row["closure"]=db.one("SELECT * FROM case_closures WHERE case_id=?",(iid,))
         return {"case":row,"incident":row,"reports":db.all("SELECT *,report_id AS event_id,case_id AS incident_id FROM reports WHERE case_id=?",(iid,)),
-                "death_note":entries,"actions":entries}
+                "death_note":entries,"actions":entries,"advice":advisory.for_case(iid)}
 
     @app.post("/cases/{iid}/death-note")
     @app.post("/incidents/{iid}/actions",deprecated=True)

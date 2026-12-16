@@ -1,4 +1,6 @@
 # watari
+
+[Ryuzaki · Light 모델 설정과 정기 보안 검토](docs/LLM-AND-REVIEWS.ko.md) — OpenAI, Gemini, Ollama 선택 지원. KST 06:00·18:00 공개 권고 및 등록 자산 검토.
 ワタリには、もしものことがあった場合、全データが残らないようにしておけと言ってあります。 (A self-hosted management system for service lifecycle, connections, shared resources, and data security.)
 
 [단일 PC 운영 설계 · Light 자율집행, Mikami 확인집행, Matsuda 감독](docs/SINGLE-HOST.ko.md)

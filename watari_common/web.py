@@ -39,6 +39,8 @@ CORE = [
  ("Confirm analysis deletion","POST","/events/analysis/delete",{"camera_id":"","confirm":True,"expected_count":0}),
  ("Command result","GET","/commands/{id}",None)]
 LIGHT = [
+ ("Security reviews","GET","/security-reviews",None),("Case advice","GET","/cases/{id}/advice",None),
+ ("LLM usage","GET","/llm/usage",None),
  ("Overview","GET","/readiness",None),("Cases","GET","/cases",None),("Case detail","GET","/cases/{id}",None),
  ("Policies","GET","/policies",None),("New policy","POST","/policies",{"allowed_operations":["quarantine","disconnect","release"],"approval_seconds":300,"reason":""}),
  ("Propose containment or release","POST","/cases/{id}/death-note",{"operation":"quarantine","networks":[],"reason":"","recovery_reason":None}),

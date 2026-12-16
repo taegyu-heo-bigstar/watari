@@ -30,7 +30,9 @@ jobs:
           for line in Path(".env.example").read_text().splitlines():
               if line and not line.startswith("#"):
                   key=line.split("=")[0]
-                  values.append(key+"="+("" if key.startswith("RYUZAKI_LOCAL_LLM_") else secrets.token_hex(32)))
+                  if key.endswith(("_TOKEN", "_SIGNING_KEY")):
+                      values.append(key+"="+secrets.token_hex(32))
+          values.append("RYUZAKI_SCHEDULED_REVIEWS=0")
           Path(".env").write_text("\n".join(values)+"\n")
           PY
           mkdir -p managed-configs models
