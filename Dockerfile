@@ -20,6 +20,8 @@ COPY scripts/version_build.py scripts/version_build.py
 RUN python3 scripts/version_build.py watari-core "$PROJECT_VERSION" "$VCS_REVISION" "$VCS_DIRTY" watari_common/_build_version.json
 COPY core core
 COPY light light
+COPY mikami mikami
+COPY matsuda matsuda
 COPY ryuzaki ryuzaki
 COPY runtime_controller runtime_controller
 RUN pip install --no-cache-dir .

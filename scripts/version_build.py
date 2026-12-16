@@ -6,8 +6,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = 'watari'
-ROLES = {'watari-core': {'watari.runtime-http': '1'}, 'kira-task-force': {'watari.runtime-http': '1'}, 'ryuzaki': {'watari.runtime-http': '1'}, 'light': {'watari.runtime-http': '1'}}
-IMAGES = {'watari-core': 'watari-runtime', 'kira-task-force': 'watari-runtime', 'ryuzaki': 'watari-runtime', 'light': 'watari-runtime'}
+ROLES = {'watari-core': {'watari.runtime-http': '1'}, 'kira-task-force': {'watari.runtime-http': '1'}, 'ryuzaki': {'watari.runtime-http': '1'}, 'light': {'watari.runtime-http': '1'}, 'mikami': {'watari.runtime-http': '1'}, 'matsuda': {'watari.runtime-http': '1'}}
+IMAGES = {'watari-core': 'watari-runtime', 'kira-task-force': 'watari-runtime', 'ryuzaki': 'watari-runtime', 'light': 'watari-runtime', 'mikami': 'watari-runtime', 'matsuda': 'watari-runtime'}
 
 def make(component, version, revision="", dirty="unknown", built=True):
     original = (ROOT / "VERSION").read_text().strip()

@@ -349,7 +349,7 @@ class Runtime:
                     c.execute("INSERT OR REPLACE INTO connection_attempts VALUES(?,?,?,?,?)",(sid,"FAILED",None,now(),rollback))
                 return self.finish(cid,sid,"core",op,"FAILED" if rollback=="RESTORED_STOPPED" else "UNKNOWN",{"reason":"configuration change failed","rollback":rollback})
 
-    def security(self, body):
+    def security(self, body, role="light"):
         claim = {k:v for k,v in body.items() if k != "signature"}
         if not hmac.compare_digest(sign(claim,self.signing_key),body["signature"]):
             raise HTTPException(403,"invalid approval")
@@ -358,10 +358,10 @@ class Runtime:
         fp = digest(claim)
         op = body["operation"]
         with self.lock:
-            old = self.existing(cid,fp,"light")
+            old = self.existing(cid,fp,role)
             if old:
                 return old
-            if body["approved_at"] > now()+5 or body["expires_at"] < now() or body["expires_at"]-body["approved_at"] > 600:
+            if body["approved_at"] > now()+5 or body["expires_at"] <= now() or body["expires_at"] <= body["approved_at"] or body["expires_at"]-body["approved_at"] > 300:
                 raise HTTPException(403,"approval expired or invalid")
             row = self.get(sid)
             if row["docker_id"] != body["docker_id"] or row["version"] != body["registry_version"]:
@@ -387,7 +387,9 @@ class Runtime:
             if self.db.one("SELECT 1 FROM commands WHERE action_id=?", (body["action_id"],)):
                 raise HTTPException(409,"approval already used")
             with self.db.tx() as c:
-                self.begin(c,cid,sid,"light",op,fp,body["action_id"])
+                if body["expires_at"] <= now():
+                    raise HTTPException(403, "approval expired")
+                self.begin(c,cid,sid,role,op,fp,body["action_id"])
                 if op != "release":
                     if not q:
                         c.execute("INSERT INTO quarantines(quarantine_id,target_id,docker_id,opened_by,networks,opened_at) VALUES(?,?,?,?,?,?)",
@@ -422,13 +424,20 @@ class Runtime:
                 # Record a verified stop transition only; already stopped/created is not a new death.
                 if op!="release" and actual["status"] not in ("exited","created") and observed["status"]=="exited":
                     observed={**observed,"death_at":now()}
-                return self.finish(cid,sid,"light",op,"SUCCEEDED",observed)
+                return self.finish(cid,sid,role,op,"SUCCEEDED",observed)
             except Exception:
-                return self.finish(cid,sid,"light",op,"UNKNOWN",{"reason":"security operation or verification failed; quarantine retained"})
+                return self.finish(cid,sid,role,op,"UNKNOWN",{"reason":"security operation or verification failed; quarantine retained"})
 
 
-def create_app(runtime, tokens):
+def create_app(runtime, tokens, supervisor=None):
     app = FastAPI(title="Kira Task Force",version=VERSION)
+    governed = supervisor is not None
+    if governed:
+        from .authority import install
+        if not {"matsuda", "mikami"} <= tokens.keys() or len(set(tokens.values())) != len(tokens):
+            raise ValueError("distinct governance roles required")
+        install(app, runtime, tokens, supervisor)
+
     def auth(req, roles):
         return authorize(req,tokens,roles)
 
@@ -540,9 +549,11 @@ def create_app(runtime, tokens):
 
     @app.get("/commands/{cid}")
     def command(cid:str,request:Request):
-        role=auth(request,("core","light"))
+        role=auth(request,("core","light","mikami","matsuda"))
         row=runtime.db.one("SELECT * FROM commands WHERE command_id=?",(ident(cid),))
-        if not row or (role=="light" and row["role"]!="light"):
+        if (not row or (role == "mikami" and row["role"] != "mikami")
+                or (role == "matsuda" and row["operation"] != "observe")
+                or (role == "light" and row["role"] not in ("light", "mikami"))):
             raise HTTPException(404,"command not found")
         return runtime.result(row)
 
@@ -553,9 +564,9 @@ def create_app(runtime, tokens):
 
     @app.post("/security/{op}")
     def security(op:Literal["quarantine","disconnect","release"],body:Security,request:Request):
-        auth(request,("light",))
+        role=auth(request,("mikami",) if governed else ("light",))
         if op!=body.operation:
             raise HTTPException(422,"operation mismatch")
-        return mutation(body.target_id,body.command_id,"light",op,lambda:runtime.security(body.model_dump()))
+        return mutation(body.target_id,body.command_id,role,op,lambda:runtime.security(body.model_dump(),role))
 
     return app

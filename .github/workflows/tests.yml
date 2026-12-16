@@ -17,7 +17,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -e '.[test]'
-      - run: python -m compileall core light ryuzaki runtime_controller watari_common
+      - run: python -m compileall core light ryuzaki mikami matsuda runtime_controller watari_common
       - run: pytest -q -rA
       - run: docker pull alpine:3.20
       - run: WATARI_REAL_DOCKER_TEST=1 pytest -q tests/test_docker_integration.py
@@ -49,6 +49,15 @@ jobs:
             docker compose exec -T "$service" python -c "import json; from watari_common.version import metadata; print(json.dumps(metadata('$role')))" > /tmp/watari-version.json
             python scripts/check-image-version.py /tmp/watari-version.json /tmp/watari-labels.json
           done
+      - name: Governed six-service Compose integration
+        run: |
+          set -a
+          source .env
+          set +a
+          docker compose down
+          export COMPOSE_FILE=compose.yaml:compose.governance.yaml
+          docker compose up -d --build
+          WATARI_SMOKE_GOVERNED=1 python tests/compose_smoke.py
       - name: Clean disposable Compose environment
         if: always()
-        run: docker compose down -v || true
+        run: docker compose -f compose.yaml -f compose.governance.yaml down -v || true

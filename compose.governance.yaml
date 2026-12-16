@@ -1,0 +1,53 @@
+# Combine with compose.yaml. Store each secret separately, outside Git.
+services:
+  kira-task-force:
+    environment:
+      WATARI_GOVERNANCE: "1"
+      RUNTIME_MIKAMI_TOKEN: ${RUNTIME_MIKAMI_TOKEN:?required}
+      RUNTIME_MATSUDA_TOKEN: ${RUNTIME_MATSUDA_TOKEN:?required}
+      MIKAMI_SIGNING_KEY: ${MIKAMI_SIGNING_KEY:?required}
+      MATSUDA_ADMISSION_TOKEN: ${MATSUDA_ADMISSION_TOKEN:?required}
+  light:
+    environment:
+      WATARI_GOVERNANCE: "1"
+      MIKAMI_INTAKE_TOKEN: ${MIKAMI_INTAKE_TOKEN:?required}
+      LIGHT_ASSIGNMENT_TOKEN: ${LIGHT_ASSIGNMENT_TOKEN:?required}
+  mikami:
+    build: .
+    command: ["uvicorn", "mikami.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+    environment:
+      RUNTIME_MIKAMI_TOKEN: ${RUNTIME_MIKAMI_TOKEN:?required}
+      LIGHT_ASSIGNMENT_TOKEN: ${LIGHT_ASSIGNMENT_TOKEN:?required}
+      MIKAMI_INTAKE_TOKEN: ${MIKAMI_INTAKE_TOKEN:?required}
+      MIKAMI_ADMIN_TOKEN: ${MIKAMI_ADMIN_TOKEN:?required}
+      MIKAMI_SIGNING_KEY: ${MIKAMI_SIGNING_KEY:?required}
+      MIKAMI_VIEWER_TOKEN: ${MIKAMI_VIEWER_TOKEN:-}
+      WATARI_MIKAMI_WEB_ADMINS: ${WATARI_MIKAMI_WEB_ADMINS:-}
+      WATARI_UI_SECURE_COOKIE: ${WATARI_UI_SECURE_COOKIE:-false}
+    volumes: [mikami-db:/data]
+    ports: ["127.0.0.1:8103:8000"]
+    networks: [management]
+    restart: "no"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  matsuda:
+    build: .
+    command: ["uvicorn", "matsuda.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+    environment:
+      RUNTIME_MATSUDA_TOKEN: ${RUNTIME_MATSUDA_TOKEN:?required}
+      MATSUDA_ADMIN_TOKEN: ${MATSUDA_ADMIN_TOKEN:?required}
+      MATSUDA_ADMISSION_TOKEN: ${MATSUDA_ADMISSION_TOKEN:?required}
+      MATSUDA_MONITOR_TOKEN: ${MATSUDA_MONITOR_TOKEN:?required}
+      MATSUDA_OPERATOR_TOKEN: ${MATSUDA_OPERATOR_TOKEN:?required}
+      MATSUDA_VIEWER_TOKEN: ${MATSUDA_VIEWER_TOKEN:-}
+      WATARI_MATSUDA_WEB_ADMINS: ${WATARI_MATSUDA_WEB_ADMINS:-}
+      WATARI_UI_SECURE_COOKIE: ${WATARI_UI_SECURE_COOKIE:-false}
+    volumes: [matsuda-db:/data]
+    ports: ["127.0.0.1:8104:8000"]
+    networks: [management]
+    restart: "no"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+volumes:
+  mikami-db:
+  matsuda-db:

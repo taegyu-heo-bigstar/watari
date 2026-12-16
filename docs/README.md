@@ -2,7 +2,7 @@
 
 **현재 실행** — Core가 등록과 연결을 관리하고 Ryuzaki가 읽기 전용으로 조사한다. Light의 조치는 관리자가 승인하고 Kira Task Force가 집행한다. [구현 현황](IMPLEMENTATION.md) · [운영과 인수 시험](OPERATIONS-AND-ACCEPTANCE.md) · [버전](VERSIONING.md)
 
-**후속 설계** — [단일 PC와 권한 분리](SINGLE-HOST.ko.md)를 기준으로 기존 승인 경로를 Mikami에 배정하고 Light의 제한된 자율집행을 Matsuda가 감독한다. 현재 Compose는 네 서비스다. 새 역할의 API와 화면은 구현 전 제안이다.
+**[선택 구성과 전환 안내](GOVERNANCE.ko.md)** — 기존 승인 경로를 Mikami에 배정하고 Light의 읽기 전용 자율 관측을 Matsuda가 감독한다. [정책 원칙](SINGLE-HOST.ko.md)과 실제 구현 범위를 구분한다.
 
 ## 공통 명세
 
@@ -20,9 +20,9 @@
 |---|---|---|---|
 | Ryuzaki · 현행 | [구현](ryuzaki/README.md) · [명세](ryuzaki/SPEC.md) | [관측 화면](ryuzaki/SPEC.md) · [API](ryuzaki/API.md) | [조사와 큐](ryuzaki/DIAGRAMS.md) |
 | Light · 현행과 전환 | [구현](light/README.md) · [명세](light/SPEC.md) | [승인 화면](light/SPEC.md) · [API](light/API.md) | [결정과 감사](light/DIAGRAMS.md) |
-| [Mikami](mikami/README.md) · 계획 | [FDS](mikami/FDS.md) · [SRS](mikami/SRS.md) · [SDS](mikami/SDS.md) | [화면](mikami/UID.md) · [API](mikami/API.md) | [검토와 집행](mikami/DIAGRAMS.md) |
-| [Matsuda](matsuda/README.md) · 계획 | [FDS](matsuda/FDS.md) · [SRS](matsuda/SRS.md) · [SDS](matsuda/SDS.md) | [화면](matsuda/UID.md) · [API](matsuda/API.md) | [감독과 복권](matsuda/DIAGRAMS.md) |
+| [Mikami](mikami/README.md) · 선택 구성 | [FDS](mikami/FDS.md) · [SRS](mikami/SRS.md) · [SDS](mikami/SDS.md) | [화면](mikami/UID.md) · [API](mikami/API.md) | [검토와 집행](mikami/DIAGRAMS.md) |
+| [Matsuda](matsuda/README.md) · 선택 구성 | [FDS](matsuda/FDS.md) · [SRS](matsuda/SRS.md) · [SDS](matsuda/SDS.md) | [화면](matsuda/UID.md) · [API](matsuda/API.md) | [감독과 복권](matsuda/DIAGRAMS.md) |
 
 ## 사례로 읽기
 
-공유 Eyes의 중단 징후를 발견하면 [Ryuzaki 보고](ryuzaki/SPEC.md)에서 출처를 확인하고 [Light 사건](light/SPEC.md)에서 두 Misa의 영향을 비교한다. 향후에는 [Mikami 검토 화면](mikami/UID.md)에서 승인하고 별도로 실행한다. 요청 결과가 불분명하면 같은 명령을 조회한다. [Matsuda](matsuda/UID.md)는 Light가 요청한 자율 조치에 한해 원인과 결과를 대조한다.
+공유 Eyes의 중단 징후를 발견하면 [Ryuzaki 보고](ryuzaki/SPEC.md)에서 출처를 확인하고 [Light 사건](light/SPEC.md)에서 두 Misa의 영향을 비교한다. 분리 모드에서는 [Mikami 검토 화면](mikami/UID.md)에서 승인하고 별도로 실행한다. 요청 결과가 불분명하면 같은 명령을 조회한다. [Matsuda](matsuda/UID.md)는 Light가 요청한 자율 조치에 한해 원인과 결과를 대조한다.

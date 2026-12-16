@@ -26,7 +26,7 @@ class Proposal(BaseModel):
     reason:str|None=Field(default=None,min_length=1,max_length=1024)
     cause_of_death:str|None=Field(default=None,min_length=1,max_length=64)
 
-def create_app(path,runtime,tokens,signing_key):
+def create_app(path,runtime,tokens,signing_key,mikami=None):
     if len(set(tokens.values()))!=len(tokens):
         raise ValueError("Light role tokens must differ")
     app=FastAPI(title="Light",version=VERSION)
@@ -45,6 +45,12 @@ def create_app(path,runtime,tokens,signing_key):
         if not row:
             raise HTTPException(404,"action not found")
         return row
+
+    governed = None
+    if mikami is not None:
+        from .governance import Governance
+        governed = Governance(app, db, runtime, mikami, tokens, admin, action, policy, lock)
+        ui.governed = True
 
     @app.get("/version")
     def version(request:Request):
@@ -124,7 +130,10 @@ def create_app(path,runtime,tokens,signing_key):
             if not old:
                 c.execute("INSERT INTO cases VALUES(?,?,?,'OPEN',?)",(iid,b["target_id"],b["docker_id"],now()))
             c.execute("INSERT INTO reports VALUES(?,?,?,?,?,?)",(b["event_id"],iid,role,fp,canonical(b),now()))
-        return {"case_id":iid,"incident_id":iid}
+        result = {"case_id":iid,"incident_id":iid}
+        if governed:
+            result["autonomy"] = governed.evaluate(b, target)
+        return result
 
     @app.get("/cases")
     @app.get("/incidents",deprecated=True)
@@ -194,12 +203,20 @@ def create_app(path,runtime,tokens,signing_key):
                       VALUES(?,?,?,?,?,?,?,?,?, ?,'PENDING',?)""",
                       (aid,iid,cid,actor,row["target_id"],row["docker_id"],body.operation,reason,cause,canonical(scope),now()))
             c.execute("INSERT INTO death_note_policy VALUES(?,?,?)",(aid,current["policy_version"],canonical(current["body"])))
-        return {"policy_version":current["policy_version"],"entry_id":aid,"action_id":aid,"scope":scope,"approval":"PENDING","reason":reason,"cause_of_death":cause}
+            if governed:
+                governed.capture(c, aid, iid, body)
+        result = {"policy_version":current["policy_version"],"entry_id":aid,"action_id":aid,"scope":scope,"approval":"PENDING","reason":reason,"cause_of_death":cause}
+
+        if governed:
+            result["review"] = governed.forward(aid)
+        return result
 
     @app.post("/death-note/{aid}/approve")
     @app.post("/actions/{aid}/approve",deprecated=True)
     def approve(aid:str,body:dict,request:Request):
         actor=admin(request)
+        if governed:
+            raise HTTPException(403, "Mikami confirmation required")
         if body.get("confirm") is not True:
             raise HTTPException(422,"explicit confirmation required")
         with lock:
@@ -226,6 +243,8 @@ def create_app(path,runtime,tokens,signing_key):
     @app.post("/actions/{aid}/reject",deprecated=True)
     def reject(aid:str,request:Request):
         actor=admin(request)
+        if governed:
+            raise HTTPException(403, "Mikami confirmation required")
         with lock,db.tx() as c:
             if c.execute("UPDATE death_note SET approval='REJECTED' WHERE entry_id=? AND approval='PENDING'",(ident(aid),)).rowcount!=1:
                 raise HTTPException(409,"not pending")
@@ -236,6 +255,8 @@ def create_app(path,runtime,tokens,signing_key):
     @app.post("/actions/{aid}/execute",deprecated=True)
     def execute(aid:str,request:Request):
         actor=admin(request)
+        if governed:
+            raise HTTPException(403, "Mikami confirmation required")
         with lock:
             row=action(aid)
             if row["approval"]!="APPROVED":
@@ -247,7 +268,7 @@ def create_app(path,runtime,tokens,signing_key):
                     return cached
             snap=db.one("SELECT * FROM death_note_policy WHERE entry_id=?",(aid,))
             try:
-                if claim.get("expires_at",0)<now() or not snap or snap["policy_version"]!=policy()["policy_version"]:
+                if claim.get("expires_at",0)<=now() or not snap or snap["policy_version"]!=policy()["policy_version"]:
                     try:
                         result=runtime.call("GET","/commands/"+row["command_id"])
                     except HTTPException:

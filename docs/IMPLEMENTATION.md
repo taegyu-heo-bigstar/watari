@@ -1,6 +1,6 @@
 # Watari v0.0.1 — implementation preview
 
-[Future execution modes and independent oversight (한국어)](SINGLE-HOST.ko.md) · The current Light service requires administrator approval. Mikami and Matsuda are planned roles.
+[Governed deployment (한국어)](GOVERNANCE.ko.md) · The default deployment retains administrator approval in Light. The optional six-service overlay moves confirmation to Mikami and supervision of read-only observations to Matsuda.
 
 This is an initial implementation, not production-ready or full Rev.3 conformance.
 

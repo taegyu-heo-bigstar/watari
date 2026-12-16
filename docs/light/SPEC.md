@@ -17,6 +17,10 @@ Light의 `/ui`에서 Cases → Case detail → Propose containment or release �
 
 사건과 정책은 Light DB, 실제 명령과 격리는 Runtime DB가 소유한다. 503 이후 고정된 command_id로 결과를 조회한다. 원장과 대조하기 전에는 성공으로 표시하지 않는다. 근거는 [정책·종결 시험](../../tests/test_operational_improvements.py)과 [전체 서비스 시험](../../tests/compose_smoke.py)에 있다.
 
+## 선택 구성의 구현
+
+[집행 분리 구성](../GOVERNANCE.ko.md)에서는 Light의 승인·집행 경로가 403을 반환한다. [자동 관측 및 배정 코드](../../light/governance.py)는 high와 critical 보고를 읽기 전용 조사로 연결한다. 운영자는 /autonomy에서 내역을 조회하고 /death-note/{aid}/forward로 미전달 검토를 다시 전송할 수 있다.
+
 ## 자율집행 목표 설계
 
 정책 평가기는 허용 동작, 적용 대상, 영향 범위, 유효 기한과 복구 가능성을 입력받는다. 자동 허용 목록에 없는 조치는 [Mikami](../mikami/README.md)에 넘긴다. 현재 Runtime의 세 보안 조치는 모두 건별 확인 대상으로 유지한다. 새 자율 대상은 기록, 알림, 추가 조사처럼 영향이 제한된 작업부터 검증한다.

@@ -148,7 +148,14 @@ class WebSessions:
             session=self.lookup(request)
         except HTTPException:
             return RedirectResponse("/ui/login",status_code=303)
+        if self.role in ("mikami", "matsuda"):
+            from .review_ui import render
+            return render(self, session)
         operations=CORE if self.role=="core" else LIGHT
+        if getattr(self, "governed", False):
+            operations = [op for op in LIGHT if op[0] not in ("Approve", "Reject", "Execute approved action")]
+            operations += [("Autonomous observations", "GET", "/autonomy", None),
+                           ("Forward pending action to Mikami", "POST", "/death-note/{id}/forward", {})]
         options="".join(f"<option value='{i}'>{html.escape(op[0])}</option>" for i,op in enumerate(operations))
         nonce=secrets.token_urlsafe(20)
         # JSON contains only static route definitions and a per-session CSRF nonce. Use textContent for all data.
