@@ -54,9 +54,7 @@ Runtime은 열린 격리 상태를 먼저 기록하고 일반 운영의 재실�
 
 ## 5. 실제 DB (스키마 v3, 7개 테이블)
 
-![5. 실제 DB (스키마 v3, 7개 테이블)](../diagrams/images/light/README/02.png)
-
-[Mermaid source](../diagrams/sources/light/README/02.mmd)
+[현재 ERD](DIAGRAMS.md) · [저장 및 이전 정책](DEATH_NOTE.md)
 
 scope, claim, result, payload는 JSON 문자열. 시간 필드는 Unix epoch 초. 승인 상태는 PENDING, APPROVED, REJECTED다. 사건은 OPEN으로 생성되고 성공한 격리/차단은 CONTAINED, 성공한 해제는 RECOVERY_REVIEW로 전이한다. 복구 검토 후 관리자가 종결하면 CLOSED가 된다. 정책 버전과 조치별 스냅샷, 종결 사유, 결정 감사는 별도 테이블에 저장한다. 만료가 EXPIRED로 자동 전이하지는 않는다.
 

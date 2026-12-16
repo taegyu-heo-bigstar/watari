@@ -35,3 +35,15 @@ Never overwrite original databases; the script refuses existing destinations. Sn
 Use a dedicated host/Compose projects, backed-up empty test DBs and private media network; never use real production targets. Follow the Ringo and Misa managed integration documents. Build with recorded clean Git SHA, record docker inspect Image IDs, declared product/contract versions and model artifact hash. Connect two independently configured Misa services to one warmed Eyes, each with distinct ID/output and video source; confirm both show APPLIED configuration with fresh processed-frame health fingerprints, and Eyes reports model/queue metrics and both consumers. Record actual frames, throughput, latency p50/p95, CPU/GPU, RAM and queue saturation (do not invent thresholds).
 
 Repeat after adding a second Eyes and explicitly reassigning one Misa. Disconnect/unavailable Eyes and invalid stream, confirm rollback versus failure and no false healthy status. With test streams flowing, stop only watari-core; verify new processed-frame health observations from both Misa containers, then use Light directly for an approval-controlled disposable target test. Restore Core in finally. Run each service independently, then test Runtime/Light/Ryuzaki restart, delayed/missing Docker/DB replies, quarantine persistence, and review unknown commands (never replay them automatically). Record raw timestamped evidence with secret redaction. Do not populate the compatibility matrix until tested image and revision tuples are known.
+
+## Rev. 3 이전 안내
+
+기존 `watari-runtime`과 Core의 규칙 감시를 사용하던 배포에 적용한다. [현재 역할과 구현 범위](IMPLEMENTATION.md)도 함께 확인한다.
+
+1. 중단 시간을 확보하고 DB, 구성과 환경변수를 별도로 백업한다. 기존 Compose에서 `docker compose down`으로 관리 서비스를 내린다. **볼륨 삭제 옵션을 사용하지 않는다.** 이전 서비스와 새 서비스를 동시에 실행하지 않는다.
+2. 새 서비스명은 `kira-task-force`다. 직접 지정한 `RUNTIME_URL`을 `http://kira-task-force:8000`으로 갱신한다. 내부 패키지 `runtime_controller`, `RUNTIME_*` 설정과 기존 core-db, runtime-db, light-db 볼륨은 유지하고 ryuzaki-db를 추가한다.
+3. `LIGHT_CORE_TOKEN`을 제거하고 별도의 난수 32자 이상으로 `LIGHT_RYUZAKI_RULE_TOKEN`을 설정한다. 조사 보고용 `LIGHT_RYUZAKI_TOKEN`은 유지한다. 규칙 검사 호출 `POST /monitor/poll`은 Ryuzaki로 옮긴다.
+4. 이전 Core의 `pending_reports`는 자동 이관되지 않는다. 미전달 보고를 수동 검토하고 출처와 처리 내역을 보존한다. Light의 스키마 v2 기록에서 v3로의 이전은 [기록 정책](light/DEATH_NOTE.md)을 따른다.
+5. `docker compose up -d --build` 후 각 API 상태와 등록 ID, 기존 격리 상태, 보고 경로를 대조한다. 차이가 있으면 명령 재실행 전에 원장과 실제 상태를 확인한다.
+
+[통합 시험](../tests/test_integration.py) · [Compose 시험](../tests/compose_smoke.py) · [Actions](https://github.com/taegyu-heo-bigstar/watari/actions)
