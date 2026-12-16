@@ -4,9 +4,9 @@
 |---|---|
 | 문서 ID | WATARI-SDS-001 |
 | 제품 버전 | 0.0.1 (MVP) |
-| 문서 개정 | Rev. 3 |
+| 문서 개정 | Rev. 3 + 단일 호스트 설계 보완 |
 | 작성일 | 2026-12-15 |
-| 상태 | 설계 초안; 구현 및 시험 미수행 |
+| 상태 | 기존 목표 명세와 후속 설계. [현행 동작](IMPLEMENTATION.md) · [집행 분리](SINGLE-HOST.ko.md) |
 
 ## 1. 구조와 책임
 
@@ -124,11 +124,18 @@ ADR-01 단일 호스트, ADR-02 정적 자원, ADR-03 수동 할당, ADR-04 네 
 - NIST SP 800-61r3: https://csrc.nist.gov/pubs/sp/800/61/r3/final (탐지·대응·복구 책임 분리의 참고, 준수 인증 아님)
 - OWASP Agentic AI: https://genai.owasp.org/ (에이전트 최소 권한 참고)
 
-## Rev. 3 책임 변경
-
-Watari는 관리 계층(watari-core)과 권한 제한 실행 계층(kira-task-force)을 소유한다. Runtime Controller는 Kira Task Force의 기술적 역할명이다. Core는 운영 상태 조회·연결·데이터 관리를 유지하되 위협 탐지 및 보고 권한을 갖지 않는다. Ryuzaki가 RuleDetector(30초 대기 후 반복, 전체 등록 목록)와 Investigator(60초 대기 후 반복, 앞 20개)를 서로 다른 작업 루프에서 실행한다. 둘은 Runtime의 읽기 API와 별도 Light 보고 토큰을 사용하며, 규칙 큐는 ryuzaki.db에 저장된다. 출처는 ryuzaki_rule / ryuzaki_agent이며 기존 보고 이력의 core / ryuzaki는 변경하지 않는다. 전체 Ryuzaki 중단 시 두 탐지가 모두 중단되지만 Agent/LLM 장애가 규칙 루프를 직접 중단시키지 않는다. Light의 Core 독립 집행 및 Runtime 단독 Docker Socket은 유지한다. 기존 요구사항 ID는 추적성 보존을 위해 유지한다. 이 문서는 목표 설계이며 미구현 기능은 [구현 현황](IMPLEMENTATION.md) 참조.
-
 
 ## Implementation addendum
 
 Runtime reads exact image metadata and health telemetry; version registry and warning-only compatibility checks are isolated from control. Recovery does not replay commands. Light stores immutable policy snapshots and close records; Ryuzaki uses bounded rotation and durable outbox. See [operations and acceptance](OPERATIONS-AND-ACCEPTANCE.md).
+
+## 집행 경로 분리 설계 · 계획
+
+사건마다 여러 대응 조치가 있을 수 있다. 조치별 배정은 하나다. 기존 Light의 사건 저장 기능은 확인집행 경로에서도 독립적으로 읽을 수 있게 분리한다. 자율 권한 정지로 사건 조회와 관리자 승인이 함께 차단되지 않도록 한다.
+
+- 사건 배정 시 action_id와 대상 범위의 스냅샷을 고정한다. 경로를 바꾸기 전에 기존 명령 접수 여부를 확인한다. 두 경로가 경합하면 Runtime이 동일 action_id의 중복 집행을 거부한다.
+- Light 자율 요청은 허용 정책과 권한 세대를, Mikami 요청은 건별 결정과 승인 기한을 검사한다. 지정된 경로의 검증 실패를 다른 경로의 허가로 해석하지 않는다.
+- Matsuda의 결정과 Runtime이 실제로 반영한 상태를 분리한다. 제한이 적용된 뒤에도 등록 대상의 기존 격리는 그대로 유지한다. 복권은 새 세대로만 허용한다.
+- 배포 순서는 기록 전용 대조, 모의 권한 전환, 관리자 확인 경로 이관, 제한된 자율 범위 검증이다. 이전 경로로 돌아갈 때 중복 승인을 막고 과거 명령은 조회만 한다.
+
+[클래스](Watari_Class_Diagram_v0.0.1.md) · [Mikami 설계](mikami/SDS.md) · [Matsuda 설계](matsuda/SDS.md)

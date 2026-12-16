@@ -7,7 +7,7 @@ sequenceDiagram
     participant L as Light
     P->>R: GET /instances
     R-->>P: 등록 인스턴스 목록
-    loop 앞 20개 항목
+    loop 순환 선택된 최대 20개 항목
         alt 격리되지 않은 대상
             P->>I: investigate(sid)
             I->>R: GET /instances/{sid}
@@ -27,8 +27,13 @@ sequenceDiagram
                 end
             end
             opt 고정 이상 조건 또는 model_report
-                I->>L: POST /threats
-                L-->>I: incident_id
+                I->>I: 영속 큐에 보고 저장
+                I->>L: POST /reports
+                alt 접수 완료
+                    L-->>I: case_id
+                else 전송 실패
+                    I->>I: 재시도 예약
+                end
             end
             I-->>P: 조사 결과 또는 오류
         else 격리 대상

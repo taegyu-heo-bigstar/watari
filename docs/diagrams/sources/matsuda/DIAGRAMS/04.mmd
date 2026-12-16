@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> NORMAL
+    NORMAL --> OBSERVING : 독립 자료 수집
+    OBSERVING --> NORMAL : 정비 확인
+    OBSERVING --> CONCERNED : 영향 검토 필요
+    CONCERNED --> OBSERVING : 반대 근거 검토
+    CONCERNED --> RESTRICTED : 제한 적용 확인
+    RESTRICTED --> SUSPENDED : 최종 요건 충족 및 적용 확인
+    RESTRICTED --> NORMAL : 관리자 복권
+    SUSPENDED --> NORMAL : 관리자 복권

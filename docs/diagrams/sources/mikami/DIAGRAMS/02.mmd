@@ -1,0 +1,27 @@
+classDiagram
+    class ReviewService {
+        +submit(proposal)
+        +decide(id, revision, decision)
+    }
+    class ReviewStore {
+        +saveDecision()
+        +reserveCommand()
+    }
+    class ScopeVerifier {
+        +compare(snapshot, current)
+    }
+    class DispatchService {
+        +dispatch(id, revision)
+        +reconcile(commandId)
+    }
+    class RuntimeClient {
+        +observe()
+        +submit()
+        +lookup()
+    }
+    ReviewService --> ReviewStore
+    ReviewService --> ScopeVerifier
+    DispatchService --> ReviewStore
+    DispatchService --> ScopeVerifier
+    DispatchService --> RuntimeClient
+    ScopeVerifier --> RuntimeClient

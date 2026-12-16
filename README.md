@@ -5,6 +5,8 @@
 
 The current four-service deployment still requires explicit approval. The linked design describes the planned separation of roles.
 
+[설계 문서 전체](docs/README.md) · [Mikami](docs/mikami/README.md) · [Matsuda](docs/matsuda/README.md)
+
 ## Development
 - [Implementation and setup](docs/IMPLEMENTATION.md)
 - [Version management](docs/VERSIONING.md)

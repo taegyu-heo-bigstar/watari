@@ -36,3 +36,32 @@ erDiagram
         INTEGER executed_at
         INTEGER death_at
     }
+    CASES ||--o| CASE_CLOSURES : closes
+    DEATH_NOTE ||--o| DEATH_NOTE_POLICY : snapshots
+    POLICY_VERSIONS ||--o{ DEATH_NOTE_POLICY : governs
+    DEATH_NOTE ||--o{ DECISION_AUDIT : logs
+    POLICY_VERSIONS {
+        INTEGER policy_version PK
+        TEXT body
+        TEXT created_by
+        TEXT reason
+        INTEGER created_at
+    }
+    DEATH_NOTE_POLICY {
+        TEXT entry_id PK, FK
+        INTEGER policy_version FK
+        TEXT snapshot
+    }
+    CASE_CLOSURES {
+        TEXT case_id PK, FK
+        TEXT actor
+        TEXT reason
+        INTEGER closed_at
+    }
+    DECISION_AUDIT {
+        INTEGER id PK
+        TEXT entry_id FK
+        TEXT actor
+        TEXT decision
+        INTEGER at
+    }

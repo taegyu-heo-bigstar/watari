@@ -1,0 +1,12 @@
+stateDiagram-v2
+    [*] --> PENDING
+    PENDING --> REJECTED : 거절
+    PENDING --> NEEDS_EVIDENCE : 추가 조사
+    PENDING --> APPROVED : 범위 확인 및 승인
+    APPROVED --> EXPIRED : 기한 경과
+    APPROVED --> INVALIDATED : 대상 또는 정책 변경
+    APPROVED --> DISPATCHING : 명령 ID 예약
+    DISPATCHING --> UNKNOWN : 접수 불명
+    DISPATCHING --> RESOLVED : 결과 확인
+    UNKNOWN --> RESOLVED : 원장 대조
+    RESOLVED --> [*]

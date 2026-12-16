@@ -3,4 +3,17 @@ erDiagram
         TEXT event_id PK
         TEXT payload
         INTEGER delivered
+        INTEGER created_at
+        INTEGER attempts
+        INTEGER next_attempt_at
+        INTEGER delivered_at
+    }
+    AGENT_PENDING_REPORTS {
+        TEXT event_id PK
+        TEXT payload
+        INTEGER delivered
+        INTEGER created_at
+        INTEGER attempts
+        INTEGER next_attempt_at
+        INTEGER delivered_at
     }

@@ -1,5 +1,5 @@
 flowchart TD
-    S["POST /threats"] --> AUTH{"출처 인증 및 스키마 유효?"}
+    S["POST /reports"] --> AUTH{"출처 인증 및 스키마 유효?"}
     AUTH -->|아니오| ERR["HTTP 오류"]
     AUTH -->|예| V["event_id / target_id 검증<br/>원본 지문 생성"]
     V --> RT["Runtime 등록 대상 조회"]

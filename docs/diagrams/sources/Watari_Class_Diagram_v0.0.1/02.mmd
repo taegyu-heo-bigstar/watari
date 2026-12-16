@@ -1,0 +1,19 @@
+classDiagram
+    class CaseRouter {
+        +assign(actionId, policy)
+    }
+    class LightDecision {
+        +evaluate(scope, epoch)
+    }
+    class RuntimeAuthority {
+        +admit(actionId, epoch)
+        +reconcile(commandId)
+        +transition(requestId, epoch)
+    }
+    CaseRouter --> LightDecision : 사전 승인
+    CaseRouter --> ReviewService : 건별 검토
+    ReviewService --> DispatchService : 승인 이후
+    LightDecision --> RuntimeAuthority
+    DispatchService --> RuntimeAuthority
+    OversightService --> RuntimeAuthority : 권한 대조
+    OversightService --> AuditStore

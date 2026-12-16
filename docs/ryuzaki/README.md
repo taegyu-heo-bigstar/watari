@@ -1,5 +1,7 @@
 # Ryuzaki — 서비스 설계 및 구현 현황
 
+[기능·요구사항·화면과 상세 설계](SPEC.md) · [전체 문서](../README.md)
+
 - 문서 ID: RYZ-IMPL-001
 - 제품 버전: v0.0.1 Development Preview
 - 작성일: 2026-12-15
@@ -12,7 +14,7 @@ Ryuzaki는 Watari 프로젝트 내부의 읽기 전용 위협 조사 서비스�
 
 - 실행 단위: 별도 Docker 컨테이너 `ryuzaki`, Python/FastAPI/Uvicorn (1 worker).
 - 접근: 호스트 loopback `127.0.0.1:8102` → 컨테이너 8000. 내부 관리망으로 Runtime/Light와 통신.
-- 자체 ryuzaki.db에 규칙 보고 큐를 저장한다. Agent 조사 상태는 메모리에 있고, 접수된 위협 보고는 Light에서 저장한다.
+- 자체 ryuzaki.db에 규칙과 Agent의 보고 큐를 각각 저장한다. Agent 조사 상태는 메모리에 있고, 접수된 위협 보고는 Light에서 저장한다.
 - Docker Socket, 호스트 PID·셸, 타 서비스 DB 변경, 격리·종료·연결 해제 권한 없음.
 
 ![1. 목적 및 경계](../diagrams/images/ryuzaki/README/01.png)
@@ -31,7 +33,7 @@ Ryuzaki는 Watari 프로젝트 내부의 읽기 전용 위협 조사 서비스�
 
 ## 3. 조사 흐름
 
-1. 주기적 조사에서 등록 인스턴스 목록의 앞 20개 항목을 순차 처리하고, 격리된 항목을 건너뛴다. 한 사이클 종료 후 60초 대기한다. 정확히 60초마다 조사한다는 보장은 없다. 수동 API는 대상 ID를 직접 받는다.
+1. 주기적 조사에서 격리 대상을 제외하고 등록 ID 순환 방식으로 최대 20개를 처리한다. 한 사이클 종료 후 60초 대기한다. 정확히 60초마다 조사한다는 보장은 없다. 수동 API는 대상 ID를 직접 받는다.
 2. Runtime의 GET /instances/{sid}로 실제 상태를 조회한다.
 3. 최대 3번 Planner를 호출한다. observe는 GET /observations/{sid}, report는 보고 플래그 설정 후 루프 종료, finish는 루프 종료다. 허용되지 않은 행동은 HTTP 422 또는 모델 응답 검증 과정의 503으로 거절한다.
 4. 최초 상태가 dead/restarting/unknown이거나 마지막 관측의 process_count가 50을 초과하면 이상으로 판단한다. 모델이 report를 선택했을 때도 보고한다. finish가 기존 이상 조건을 무효화하지 않는다.
@@ -65,9 +67,9 @@ LocalModelPlanner는 운영자가 명시적으로 지정한 Ollama 호환 HTTP �
 
 ## 5. 보안과 실패 처리
 
-Runtime 읽기 토큰, Light 보고 토큰, Ryuzaki 관리자 토큰은 목적별로 독립 관리한다. 이상은 침입 확정이 아니며 운영 장애도 포함될 수 있다. event_id는 ryuzaki, Docker ID, 초기 상태 및 5분 시간 버킷의 해시다. 같은 ID에서 증거 내용이 달라지면 Light가 409를 반환할 수 있다.
+Runtime 읽기 토큰, Light 보고 토큰, Ryuzaki 관리자 토큰은 목적별로 독립 관리한다. 이상은 침입 확정이 아니며 운영 장애도 포함될 수 있다. event_id는 조사 경로와 보고 내용, 5분 시간 버킷을 반영한 해시다. 같은 ID에서 증거 내용이 달라지면 Light가 409를 반환할 수 있다.
 
-주기적 조사 오류는 로깅하고 다음 대상을 진행한다. Agent 보고 전송 실패 시 영속 재시도 큐는 없다. 규칙 보고는 자체 DB에 저장하여 재시도한다. 격리 대상 제외 정책은 자동 조사에만 적용된다. 건강 상태 API는 플래너 종류를 표시하지만 실제 LLM/Runtime 연결을 확인하는 readiness probe는 아니다.
+주기적 조사 오류는 로깅하고 다음 대상을 진행한다. 규칙과 Agent 모두 ReportOutbox로 미전달 보고를 영속 저장해 재시도한다. 격리 대상 제외 정책은 자동 조사에만 적용된다. 건강 상태 API는 플래너 종류를 표시하지만 실제 LLM/Runtime 연결을 확인하는 readiness probe는 아니다.
 
 ## 6. 검증 및 한계
 
@@ -78,9 +80,9 @@ Runtime 읽기 토큰, Light 보고 토큰, Ryuzaki 관리자 토큰은 목적�
 | Ryuzaki 규칙 보고와 Agent 보고의 Light 사건 통합 | 모의 API 통합 시험 통과 |
 | 실제 Docker Compose의 Ryuzaki 서비스 실행 | smoke test의 health 확인 |
 | 실제 로컬 모델 추론, 정상 기준선 기반 분석, 실제 공격 탐지 | 미검증 또는 미구현 |
-| 복수 관측 도구 선택, 사건 연계 장기 기억, Agent 지속 보고 큐 | 미구현 |
+| 복수 관측 도구 선택, 사건 연계 장기 기억 | 미구현 |
 
-근거: [test_agent.py](../../tests/test_agent.py), [test_integration.py](../../tests/test_integration.py), [compose_smoke.py](../../tests/compose_smoke.py), [CI 실행 49518549057](https://github.com/taegyu-heo-bigstar/watari/death-note/runs/49518549057). CI 성공이 모든 SRS 요구사항 충족 또는 침입 탐지 정확도를 의미하지 않는다.
+근거: [test_agent.py](../../tests/test_agent.py), [test_integration.py](../../tests/test_integration.py), [compose_smoke.py](../../tests/compose_smoke.py), [CI 실행 49518549057](https://github.com/taegyu-heo-bigstar/watari/actions/runs/49518549057). CI 성공이 모든 SRS 요구사항 충족 또는 침입 탐지 정확도를 의미하지 않는다.
 
 ## 7. 향후 보완 (미구현)
 
@@ -89,7 +91,3 @@ Runtime 읽기 토큰, Light 보고 토큰, Ryuzaki 관리자 토큰은 목적�
 [API 및 환경변수](API.md) · [Light 문서](../light/README.md) · [전체 구현 현황](../IMPLEMENTATION.md)
 
 [기능 및 구조 다이어그램](DIAGRAMS.md)
-
-## Rev. 3 — 규칙 기반 탐지 추가
-
-RuleDetector (`ryuzaki/rules.py`)는 전체 등록 목록에서 격리 대상 제외 후 dead/restarting/unknown을 탐지한다. 모델이나 Agent를 호출하지 않는다. 규칙 루프는 완료 후 30초 대기, Agent 루프는 완료 후 60초 대기한다. `POST /monitor/poll`은 8102에서 Ryuzaki 관리자 토큰으로 실행한다. 동시 규칙 검사 시 409. 규칙 보고는 `ryuzaki.db`의 pending_reports에 저장하고 `LIGHT_RYUZAKI_RULE_TOKEN`으로 전달한다. Agent는 기존 `LIGHT_RYUZAKI_TOKEN`을 사용한다. 규칙 큐는 전송 실패 후 재시도하고 재시작에도 유지된다. Agent 큐는 여전히 휘발성이다. 두 루프 모두 Core와 독립이나 Ryuzaki 서비스 자체 중단 시 모두 중단된다. [이전 안내](../REV3.md).

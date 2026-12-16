@@ -1,5 +1,7 @@
 # Light — 서비스 설계 및 구현 현황
 
+[기능·요구사항·화면과 상세 설계](SPEC.md) · [전체 문서](../README.md)
+
 - 문서 ID: LGT-IMPL-001
 - 제품 버전: v0.0.1 Development Preview
 - 작성일: 2026-12-15
@@ -46,17 +48,17 @@ Ryuzaki 규칙/Agent 별도 보고 토큰으로 출처를 식별한다. 보고 �
 
 일반 운영의 연결 설정 해제와 보안상 Docker 네트워크 분리는 다른 기능이다. 임의의 호스트 프로세스 종료, 방화벽 조작, 컨테이너 삭제, 전체 Compose 그룹 격리는 지원하지 않는다. 등록된 Ringo gateway 중지는 전체 Ringo 그룹 중지와 동일하지 않다.
 
-승인 증표는 HMAC-SHA256 기반의 공유 키로 서명한다. action_id, command_id, 대상 ID/Docker ID/registry_version, operation, networks, approver, approved_at, expires_at, affected를 포함한다. 승인 유효기간은 300초. Runtime은 별도 서비스 토큰과 서명·만료·대상·범위를 검사한다. 동일 명령의 재호출은 Runtime 원장의 기존 결과를 반환하며, 승인되지 않은 조치는 실행할 수 없다.
+승인 증표는 HMAC-SHA256 기반의 공유 키로 서명한다. action_id, command_id, 대상 ID/Docker ID/registry_version, operation, networks, approver, approved_at, expires_at, affected를 포함한다. 승인 유효기간은 정책에 따라 1~300초이며 기본값은 300초다. Runtime은 별도 서비스 토큰과 서명·만료·대상·범위를 검사한다. 동일 명령의 재호출은 Runtime 원장의 기존 결과를 반환하며, 승인되지 않은 조치는 실행할 수 없다.
 
 Runtime은 열린 격리 상태를 먼저 기록하고 일반 운영의 재실행을 차단한다. 물리적 중지 실패 시 격리 정책 유지와 실제 상태 확인을 구분한다. Docker 접근 권한을 가진 외부 운영자나 호스트 root는 이 애플리케이션 정책을 우회할 수 있다.
 
-## 5. 실제 DB (3개 테이블)
+## 5. 실제 DB (스키마 v3, 7개 테이블)
 
-![5. 실제 DB (3개 테이블)](../diagrams/images/light/README/02.png)
+![5. 실제 DB (스키마 v3, 7개 테이블)](../diagrams/images/light/README/02.png)
 
 [Mermaid source](../diagrams/sources/light/README/02.mmd)
 
-scope, claim, result, payload는 JSON 문자열. 시간 필드는 Unix epoch 초. 승인 상태는 PENDING, APPROVED, REJECTED다. 사건은 OPEN으로 생성되고 성공한 격리/차단은 CONTAINED, 성공한 해제는 RECOVERY_REVIEW로 전이한다. CLOSED를 조회 조건에서 고려하나 현재 사건 종결 API는 없다. 별도 policies 테이블, EXPIRED 상태 자동 전이, 복구 검증 및 사건 종결 워크플로는 설계 목표일 뿐 구현되지 않았다.
+scope, claim, result, payload는 JSON 문자열. 시간 필드는 Unix epoch 초. 승인 상태는 PENDING, APPROVED, REJECTED다. 사건은 OPEN으로 생성되고 성공한 격리/차단은 CONTAINED, 성공한 해제는 RECOVERY_REVIEW로 전이한다. 복구 검토 후 관리자가 종결하면 CLOSED가 된다. 정책 버전과 조치별 스냅샷, 종결 사유, 결정 감사는 별도 테이블에 저장한다. 만료가 EXPIRED로 자동 전이하지는 않는다.
 
 실제 격리 상태와 물리적 명령 결과의 권위 저장소는 runtime.db이고 Light는 조치와 반환 결과를 기록한다. GET /death-note/{aid}는 내부 claim 필드를 제외한다.
 
@@ -66,7 +68,7 @@ scope, claim, result, payload는 JSON 문자열. 시간 필드는 Unix epoch 초
 - Runtime 요청 503이면 동일 command_id 조회를 시도하며 확인할 수 없으면 집행 미확인으로 응답한다.
 - Core 장애는 Light의 승인 및 Runtime 집행 자체를 막지 않는다. Runtime/Docker/Light/DB 장애 시 독립 집행을 보장하지 않는다.
 - /health는 단순 앱 상태이며 Runtime readiness를 보장하지 않는다.
-- 관리자는 단일 토큰으로 인증된다. 별도 사용자 계정/세션, 다중 승인, 자동 정책 엔진, 웹 승인 전용 UI는 아직 없다. FastAPI OpenAPI 문서와 API만 제공한다.
+- 관리자 API 토큰 또는 독립 웹 세션을 사용한다. /ui에서 승인과 집행을 분리하며, 다중 승인과 자율집행은 지원하지 않는다.
 
 ## 7. 시험 현황
 
@@ -79,20 +81,12 @@ scope, claim, result, payload는 JSON 문자열. 시간 필드는 Unix epoch 초
 | 네트워크 격리/해제, 서명 거부, 명령 멱등 및 장애 보존 | Runtime 모의 시험 통과 |
 | 실제 Ringo/Misa 종단 간 위협 탐지·격리, 완전한 정책/복구 시험 | 미검증 또는 미구현 |
 
-근거: [test_integration.py](../../tests/test_integration.py), [test_runtime.py](../../tests/test_runtime.py), [test_docker_integration.py](../../tests/test_docker_integration.py), [compose_smoke.py](../../tests/compose_smoke.py), [CI 실행 49518549057](https://github.com/taegyu-heo-bigstar/watari/death-note/runs/49518549057). 실제 Compose 시험의 대상은 일회용 Alpine 컨테이너이며 위협 보고는 시험 입력이었다. 실제 공격을 탐지하거나 차단했다는 의미는 아니다.
+근거: [test_integration.py](../../tests/test_integration.py), [test_runtime.py](../../tests/test_runtime.py), [test_docker_integration.py](../../tests/test_docker_integration.py), [compose_smoke.py](../../tests/compose_smoke.py), [CI 실행 49518549057](https://github.com/taegyu-heo-bigstar/watari/actions/runs/49518549057). 실제 Compose 시험의 대상은 일회용 Alpine 컨테이너이며 위협 보고는 시험 입력이었다. 실제 공격을 탐지하거나 차단했다는 의미는 아니다.
 
 ## 8. 향후 보완 (미구현)
 
-사용자 정의 정책·버전, 사건 종결 및 검증된 복구, 지속적인 상태 대조 및 명령 결과 재조정, 관리자 인증/승인 UI, 의존 서비스 영향 범위 관리, 실제 서비스 그룹 단위 보안 대응. 자동 처단은 별도 정책·검증·사용자 승인 범위를 정의하기 전까지 구현하지 않는다.
+지속적인 상태 대조와 실제 서비스 그룹 단위 대응은 후속 과제다. 자동 처단은 별도 정책·검증·사용자 승인 범위를 정의하기 전까지 구현하지 않는다.
 
 [API 및 설정](API.md) · [Ryuzaki 문서](../ryuzaki/README.md) · [전체 구현 현황](../IMPLEMENTATION.md)
 
 [기능 및 구조 다이어그램](DIAGRAMS.md)
-
-## Rev. 3 — 보고 출처
-
-현재 Light는 `ryuzaki_rule`, `ryuzaki_agent`만 새로운 보고자로 인증한다. 각각 `LIGHT_RYUZAKI_RULE_TOKEN`, `LIGHT_RYUZAKI_TOKEN`으로 구분한다. 기존 DB의 core/ryuzaki 보고 이력은 유지하되 기존 Core 보고 토큰은 더 이상 허용하지 않는다. Light의 독립 승인·집행 권한을 유지하며 DB는 cases/reports/death_note로 변경한다. [이전 안내](../REV3.md).
-
-## Death Note 스키마 v2
-
-실제 테이블은 `cases`(5개 컬럼), `reports`(6개 컬럼), `death_note`(18개 컬럼)이다. 기록 작성·승인 주체, 대상 ID/Docker ID, 결정 사유, 상징적 사인, 실행 결과 및 확인 시각을 분리한다. [상세 스키마 및 이전](DEATH_NOTE.md). 기존 데이터는 시작 시 트랜잭션으로 이관한다.

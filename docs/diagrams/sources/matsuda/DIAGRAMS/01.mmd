@@ -1,0 +1,35 @@
+erDiagram
+    OVERSIGHT ||--o{ EVIDENCE : gathers
+    OVERSIGHT ||--o{ ASSESSMENTS : evaluates
+    ASSESSMENTS ||--o| TRANSITION_REFS : requests
+    OVERSIGHT {
+        string oversight_id PK
+        string action_id
+        string command_id
+        string stage
+        int revision
+        datetime opened_at
+    }
+    EVIDENCE {
+        string oversight_id PK, FK
+        string origin_id PK
+        string stance
+        string reference
+        datetime observed_at
+    }
+    ASSESSMENTS {
+        string assessment_id PK
+        string oversight_id FK
+        int policy_version
+        string rationale
+        string actor
+        datetime reviewed_at
+    }
+    TRANSITION_REFS {
+        string request_id PK
+        string assessment_id FK, UK
+        int expected_epoch
+        string requested_state
+        string observed_state
+        datetime confirmed_at
+    }

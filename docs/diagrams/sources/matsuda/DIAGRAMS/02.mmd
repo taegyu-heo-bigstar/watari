@@ -1,0 +1,24 @@
+classDiagram
+    class EvidenceCollector {
+        +correlate(actionId, commandId)
+        +deduplicate(originId)
+    }
+    class ReviewPolicy {
+        +assess(evidence, policy)
+    }
+    class OversightService {
+        +review(id, revision)
+        +verifyRecovery(id)
+    }
+    class AuditStore {
+        +appendAssessment()
+        +recordOutcome()
+    }
+    class AuthorityClient {
+        +readState()
+        +requestChange(id, epoch)
+    }
+    OversightService --> EvidenceCollector
+    OversightService --> ReviewPolicy
+    OversightService --> AuditStore
+    OversightService --> AuthorityClient

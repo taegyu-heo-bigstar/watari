@@ -6,4 +6,4 @@ flowchart LR
     VALID -->|"observe / report / finish"| I
     VALID -->|"오류"| STOP["조사 오류"]
     I --> REPORT["event_id / target_id / docker_id<br/>severity / evidence / uncertainty"]
-    REPORT --> LIGHT["Light DB에 보고 저장"]
+    REPORT --> Q[(Agent 보고 큐)] --> LIGHT["Light DB에 보고 저장"]

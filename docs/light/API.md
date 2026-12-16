@@ -21,8 +21,12 @@ Base URL: http://127.0.0.1:8101. OpenAPI: /docs, /openapi.json. 인증은 Author
 | POST | /death-note/{aid}/reject | 관리자 | 반려 |
 | POST | /death-note/{aid}/execute | 관리자 | 승인된 조치 집행 요청 및 결과 |
 | GET | /death-note/{aid} | 관리자 | 조치 조회, 내부 claim 제외 |
+| GET | /readiness | 없음 | DB 및 Runtime 준비 여부 |
+| GET | /version | 관리자 | 구성요소 버전 |
+| GET / POST | /policies | 관리자 | 정책 이력 조회 또는 새 버전 추가 |
+| POST | /cases/{iid}/close | 관리자 | 복구 검토 후 confirm=true 및 reason으로 종결 |
 
-현재 정책 CRUD, 사건 종결 및 별도 복구 검토 API는 없다. release의 recovery_reason이 복구 사유를 나타낸다.
+정책은 allowed_operations에 release를 포함하고 approval_seconds는 정수 1~300, reason은 1~1024자다. 복구 해제에는 recovery_reason이 필요하다. 정책 변경 이후 과거 제안은 다시 검토한다.
 
 ## 2. 보고 및 조치 데이터
 
@@ -55,7 +59,7 @@ operation은 quarantine, disconnect, release. networks는 최대 8개이며 중�
 {"confirm":true}
 ```
 
-approve는 PENDING 조치에만 허용한다. 승인 후 300초의 만료 시각이 반환된다. 실행은 별도 POST /death-note/{aid}/execute 호출이며 본문이 필요 없다. 승인 또는 제안이 곧 실제 중지를 의미하지 않는다. 반환된 Runtime 명령 status를 확인한다.
+approve는 PENDING 조치에만 허용한다. 승인 후 적용한 정책에 따른 만료 시각이 반환된다. 실행은 별도 POST /death-note/{aid}/execute 호출이며 본문이 필요 없다. 승인 또는 제안이 곧 실제 중지를 의미하지 않는다. 반환된 Runtime 명령 status를 확인한다.
 
 ## 3. 내부 Runtime 계약
 
@@ -82,7 +86,7 @@ approve는 PENDING 조치에만 허용한다. 승인 후 300초의 만료 시각
 | LIGHT_RYUZAKI_TOKEN | 필수 32자 이상 |
 | LIGHT_SIGNING_KEY | 필수 32자 이상, Runtime과 같은 값 |
 
-Light 내부 역할 토큰 세 개는 반드시 서로 달라야 한다. 나머지 서비스 토큰 및 서명 키도 목적별로 독립된 난수를 사용한다(동일 계약의 양쪽은 같은 값). .env를 커밋하거나 관리자 토큰을 외부에 공개하지 않는다. Compose 기본 배포는 loopback 접근 및 사설 관리망만 전제한다. TLS와 사용자 로그인은 별도 구성 대상이다.
+Light 내부 역할 토큰 세 개는 반드시 서로 달라야 한다. 나머지 서비스 토큰 및 서명 키도 목적별로 독립된 난수를 사용한다(동일 계약의 양쪽은 같은 값). .env를 커밋하거나 관리자 토큰을 외부에 공개하지 않는다. Compose 기본 배포는 loopback 접근 및 사설 관리망만 전제한다. TLS는 외부에서 구성한다. /ui는 역할별 세션과 변경 요청의 CSRF 검사를 사용한다.
 
 ## 5. 운용 확인 (읽기 전용)
 
@@ -97,11 +101,8 @@ curl -fsS -H "Authorization: Bearer ${LIGHT_ADMIN_TOKEN}" \
 
 소스: [service.py](../../light/service.py), [main.py](../../light/main.py), [Runtime](../../runtime_controller/service.py).
 
-## Rev. 3 — 보고 출처
 
-현재 Light는 `ryuzaki_rule`, `ryuzaki_agent`만 새로운 보고자로 인증한다. 각각 `LIGHT_RYUZAKI_RULE_TOKEN`, `LIGHT_RYUZAKI_TOKEN`으로 구분한다. 기존 DB의 core/ryuzaki 보고 이력은 유지하되 기존 Core 보고 토큰은 더 이상 허용하지 않는다. Light의 독립 승인·집행 권한은 유지한다. DB 구조는 아래 명세로 변경했다. [이전 안내](../REV3.md).
-
-## Death Note 기록 (스키마 v2)
+## Death Note 기록 (스키마 v3)
 
 - `POST /cases/{iid}/death-note`: `operation`, `networks`, `recovery_reason`, 선택 `reason`(최대 1024자), 선택 `cause_of_death`(최대 64자). 미지정 reason은 recovery_reason 또는 `not_specified`. 종료를 포함하는 quarantine/disconnect의 기본 사인은 `heart_attack`; release는 NULL이며 별도 사인 지정은 422. 사인은 이스터에그이며 Runtime 서명/제어 입력에 포함되지 않는다.
 - `GET /death-note/{aid}`: entry_id, case_id, command_id, written_by, approved_by, victim_id, victim_docker_id, operation, reason, cause_of_death, scope, approval, result, written_at, approved_at, executed_at, death_at. 내부 claim 제외. 관리자 역할 식별자 `light-admin`은 개인 사용자 신원을 뜻하지 않는다. executed_at은 Runtime 명령 접수 시각(created_at), death_at은 실제 새 종료 전이의 확인 시각이다. 이미 종료된 대상·해제·실행 미확인에는 death_at 없음.

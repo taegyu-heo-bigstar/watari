@@ -1,0 +1,32 @@
+classDiagram
+    class Runtime {
+        +register(body)
+        +connection(sid, body)
+        +security(body)
+        +reconcile(sid, confirm)
+    }
+    class DockerRuntime {
+        +inspect(docker_id)
+        +operate(docker_id, operation)
+        +verify_connection(docker_id, cfg)
+    }
+    class VersionRegistry {
+        +refresh(sid)
+        +compare(a,b,name)
+    }
+    class Client {
+        +call(method,path,body)
+    }
+    class ReportOutbox {
+        +enqueue(event)
+        +flush()
+    }
+    Runtime --> DockerRuntime
+    Runtime *-- VersionRegistry
+    Runtime --> DB
+    RuleDetector --> Client
+    Investigator --> Client
+    Investigator --> ReportOutbox
+    RuleDetector --> ReportOutbox
+    ReportOutbox --> DB
+    ReportOutbox --> Client

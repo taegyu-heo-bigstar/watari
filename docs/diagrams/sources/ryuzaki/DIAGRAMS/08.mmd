@@ -11,6 +11,8 @@ stateDiagram-v2
     Evaluating --> Reporting : 이상 조건 또는 report
     Evaluating --> Completed : 보고 없음
     Reporting --> Completed : Light 접수
-    Reporting --> Error : 보고 실패
+    Reporting --> Queued : 전달 보류
+    Queued --> [*]
+    Reporting --> Error : 큐 저장 실패
     Completed --> [*]
     Error --> [*]

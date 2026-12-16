@@ -10,3 +10,5 @@ stateDiagram-v2
         반려 또는 집행 실패 시
         사건 상태를 자동 변경하지 않음
     end note
+    RECOVERY_REVIEW --> CLOSED : 관리자 종결 확인
+    CLOSED --> [*]

@@ -33,3 +33,11 @@ classDiagram
     FastAPI ..> Investigator : route closure
     FastAPI ..> RuleDetector : rule poll route
     RuleDetector --> Client : runtime / light
+    class ReportOutbox {
+        +enqueue(event)
+        +flush()
+        +pending()
+    }
+    Investigator --> ReportOutbox : agent
+    RuleDetector --> ReportOutbox : rule
+    RuleDetector --> Rotation : resource samples

@@ -1,0 +1,24 @@
+erDiagram
+    AUTHORITY ||--o{ AUTHORITY_CHANGES : records
+    AUTHORITY ||--o{ ACTION_ROUTES : scopes
+    AUTHORITY {
+        string principal PK
+        string state
+        int epoch
+        datetime updated_at
+    }
+    AUTHORITY_CHANGES {
+        string request_id PK
+        string principal FK
+        int previous_epoch
+        int new_epoch
+        string assessment_ref
+        datetime applied_at
+    }
+    ACTION_ROUTES {
+        string action_id PK
+        string principal FK
+        string command_id UK
+        int accepted_epoch
+        string approval_ref
+    }

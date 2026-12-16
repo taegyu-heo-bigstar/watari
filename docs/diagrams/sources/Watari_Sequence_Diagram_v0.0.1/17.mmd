@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant R as Ryuzaki
+    participant C as 사건 배정
+    participant L as Light
+    participant K as Runtime
+    participant S as Matsuda
+    participant M as Mikami
+    R->>C: 근거 및 불확실성
+    C->>L: 사전 승인된 조치
+    S->>K: 권한 제한 요청
+    K-->>S: 실제 적용 세대
+    L->>K: 기존 세대로 접수 요청
+    K-->>L: 신규 접수 거부
+    C->>K: 같은 조치의 접수 여부 조회
+    alt 미접수 확인
+        C->>M: 별도 건별 검토
+        M-->>C: 검토 ID와 대기 상태
+    else 접수됨 또는 불명
+        C->>K: 원장 대조만 수행
+    end

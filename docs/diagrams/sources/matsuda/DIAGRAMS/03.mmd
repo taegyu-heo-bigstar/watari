@@ -1,0 +1,21 @@
+sequenceDiagram
+    actor A as 관리자
+    participant M as Matsuda
+    participant K as Kira Task Force
+    participant V as Mikami
+    M->>K: 결정과 명령 대조 및 권한 조회
+    K-->>M: 제한 상태와 세대
+    alt 정지 근거 부족
+        M-->>A: 검토 보류 사유
+    else 최종 요건 모두 충족
+        M->>K: 정지 요청과 현재 세대
+        K->>K: 세대 확인 및 권한 변경 기록
+        K-->>M: 적용 결과와 새 세대
+        M-->>A: 결과와 미결 명령 통지
+        V->>K: 신규 건별 승인 의뢰
+        K-->>V: 독립된 검증 결과
+        A->>M: 원인과 시정 증거 제출
+        M->>K: 미결 건 확인 후 복권 의뢰
+        K-->>M: 새 권한 세대 확인
+        M-->>A: 과거 요청 재개 없음
+    end

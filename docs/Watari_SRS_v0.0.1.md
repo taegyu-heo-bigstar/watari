@@ -4,9 +4,9 @@
 |---|---|
 | 문서 ID | WATARI-SRS-001 |
 | 제품 버전 | 0.0.1 (MVP) |
-| 문서 개정 | Rev. 3 |
+| 문서 개정 | Rev. 3 + 단일 호스트 설계 보완 |
 | 작성일 | 2026-12-15 |
-| 상태 | 설계 초안; 구현 및 시험 미수행 |
+| 상태 | 기존 목표 명세와 후속 설계. [현행 동작](IMPLEMENTATION.md) · [집행 분리](SINGLE-HOST.ko.md) |
 
 ## 1. 개요
 
@@ -109,7 +109,7 @@ DR-001 등록, DR-002 연결/설정 적용 상태, DR-003 모델 메타데이터
 | NFR-011 | 공유/개별 추론 실측, 수치 SLA TBD |
 | NFR-012 | Controller/DB 장애 시 변경 명령 fail-closed; 복구 시 대조, Core 장애가 승인/집행을 막지 않음 |
 
-## 6. 인수 시험 (모두 미수행)
+## 6. 인수 시험 계획 (전체 인증 전)
 
 | ID | 검증 결과 조건 |
 |---|---|
@@ -154,11 +154,20 @@ MVP는 등록된 컨테이너 수준 대응만 허용한다. 개별 호스트 PI
 - NIST SP 800-61r3: https://csrc.nist.gov/pubs/sp/800/61/r3/final (탐지·대응·복구 책임 분리의 참고, 준수 인증 아님)
 - OWASP Agentic AI: https://genai.owasp.org/ (에이전트 최소 권한 참고)
 
-## Rev. 3 책임 변경
-
-Watari는 관리 계층(watari-core)과 권한 제한 실행 계층(kira-task-force)을 소유한다. Runtime Controller는 Kira Task Force의 기술적 역할명이다. Core는 운영 상태 조회·연결·데이터 관리를 유지하되 위협 탐지 및 보고 권한을 갖지 않는다. Ryuzaki가 RuleDetector(30초 대기 후 반복, 전체 등록 목록)와 Investigator(60초 대기 후 반복, 앞 20개)를 서로 다른 작업 루프에서 실행한다. 둘은 Runtime의 읽기 API와 별도 Light 보고 토큰을 사용하며, 규칙 큐는 ryuzaki.db에 저장된다. 출처는 ryuzaki_rule / ryuzaki_agent이며 기존 보고 이력의 core / ryuzaki는 변경하지 않는다. 전체 Ryuzaki 중단 시 두 탐지가 모두 중단되지만 Agent/LLM 장애가 규칙 루프를 직접 중단시키지 않는다. Light의 Core 독립 집행 및 Runtime 단독 Docker Socket은 유지한다. 기존 요구사항 ID는 추적성 보존을 위해 유지한다. 이 문서는 목표 설계이며 미구현 기능은 [구현 현황](IMPLEMENTATION.md) 참조.
-
 
 ## Development addendum — VMC-001
 
 Version observations shall distinguish registry generation, product version, Git revision, image ID and declared contracts. Evidence-free compatibility remains UNKNOWN. Core and Light administer independent sessions; no automatic replay/release. See [version contract](VERSIONING.md) and [implementation / remaining acceptance](OPERATIONS-AND-ACCEPTANCE.md).
+
+## 권한 분리 인수 시험 · 계획
+
+| ID | 요구사항 | 시험과 기대 결과 |
+|---|---|---|
+| AT-27 | WF-01 · 증거 출처 보존 | 동일 원천의 두 보고를 한 사건에 연결하고 감독 근거는 한 개로 계산한다. |
+| AT-28 | WF-02 · 최소 권한 | 미승인 범위와 감독 불명 상태에서 Light 신규 집행이 모두 차단돼야 한다. |
+| AT-29 | WF-03 · 건별 승인 | 공유 Eyes에 연결된 소비자를 교체한다. 변경 전 승인으로 실행할 수 없어야 한다. [MK-R01~08](mikami/SRS.md) |
+| AT-30 | WF-04 · 보수적 감독 | 정상 점검, 모델 단독 판단, 관측 지연에서 최종 정지 요청 0회. [MT-R01~08](matsuda/SRS.md) |
+| AT-31 | WF-05 · 경합과 재시작 | 같은 조치의 동시 접수는 최대 1회, 이전 세대 요청의 자동 재개는 0회다. |
+| AT-32 | 미디어 연속성 | 두 Misa의 실제 수신 프레임을 별도로 기록하고 Core 중단과 권한 변경만으로 미디어가 중단되지 않는지 확인한다. |
+
+시험 보고서에는 대상 Docker ID, 이미지와 정책 버전, 관측 시각, 명령 ID, 기대값과 실제값을 남긴다. 실제 영상, 비밀 키와 인증 헤더는 제외한다.

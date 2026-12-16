@@ -6,24 +6,24 @@ sequenceDiagram
     participant R as Kira Task Force
     participant RB as runtime.db
     participant D as Docker Engine
-    S->>L: POST /threats
+    S->>L: POST /reports
     L->>R: 대상 ID 조회
     R-->>L: 등록 및 현재 정보
     L->>LB: 사건 / 보고 기록
     L-->>S: incident_id
-    A->>L: POST /incidents/{iid}/actions
+    A->>L: POST /cases/{iid}/death-note
     L->>R: 대상 / 연결 조회
     R-->>L: 영향 범위 자료
     L->>LB: action PENDING 저장
     L-->>A: action_id 및 scope
     alt 반려
-        A->>L: POST /actions/{aid}/reject
+        A->>L: POST /death-note/{aid}/reject
         L->>LB: REJECTED 저장
     else 명시 승인
-        A->>L: POST /actions/{aid}/approve
-        L->>L: HMAC 서명 및 300초 만료
+        A->>L: POST /death-note/{aid}/approve
+        L->>L: HMAC 서명 및 정책 기한 적용
         L->>LB: APPROVED 및 claim 저장
-        A->>L: 별도 POST /actions/{aid}/execute
+        A->>L: 별도 POST /death-note/{aid}/execute
         L->>R: 승인 증표 및 command_id
         R->>R: 인증 / 서명 / 대상 / 범위 검사
         alt 격리 또는 네트워크 차단

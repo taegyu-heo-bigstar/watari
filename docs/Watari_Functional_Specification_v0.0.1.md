@@ -4,9 +4,9 @@
 |---|---|
 | 문서 ID | WATARI-FS-001 |
 | 제품 버전 | 0.0.1 (MVP) |
-| 문서 개정 | Rev. 3 |
+| 문서 개정 | Rev. 3 + 단일 호스트 설계 보완 |
 | 작성일 | 2026-12-15 |
-| 상태 | 설계 초안; 구현 및 시험 미수행 |
+| 상태 | 기존 목표 명세와 후속 설계. [현행 동작](IMPLEMENTATION.md) · [집행 분리](SINGLE-HOST.ko.md) |
 
 ## 1. 목적·범위
 
@@ -96,11 +96,17 @@ NFR-001~011: 독립 실행; 2개 이상 Misa/Eyes; Controller만 Socket; 사설�
 - NIST SP 800-61r3: https://csrc.nist.gov/pubs/sp/800/61/r3/final (탐지·대응·복구 책임 분리의 참고, 준수 인증 아님)
 - OWASP Agentic AI: https://genai.owasp.org/ (에이전트 최소 권한 참고)
 
-## Rev. 3 책임 변경
-
-Watari는 관리 계층(watari-core)과 권한 제한 실행 계층(kira-task-force)을 소유한다. Runtime Controller는 Kira Task Force의 기술적 역할명이다. Core는 운영 상태 조회·연결·데이터 관리를 유지하되 위협 탐지 및 보고 권한을 갖지 않는다. Ryuzaki가 RuleDetector(30초 대기 후 반복, 전체 등록 목록)와 Investigator(60초 대기 후 반복, 앞 20개)를 서로 다른 작업 루프에서 실행한다. 둘은 Runtime의 읽기 API와 별도 Light 보고 토큰을 사용하며, 규칙 큐는 ryuzaki.db에 저장된다. 출처는 ryuzaki_rule / ryuzaki_agent이며 기존 보고 이력의 core / ryuzaki는 변경하지 않는다. 전체 Ryuzaki 중단 시 두 탐지가 모두 중단되지만 Agent/LLM 장애가 규칙 루프를 직접 중단시키지 않는다. Light의 Core 독립 집행 및 Runtime 단독 Docker Socket은 유지한다. 기존 요구사항 ID는 추적성 보존을 위해 유지한다. 이 문서는 목표 설계이며 미구현 기능은 [구현 현황](IMPLEMENTATION.md) 참조.
-
 
 ## Implementation addendum
 
 Version/compatibility inspection, Eyes telemetry, recovery reconciliation, policy revisions, manual closure and backup verification are implemented as development features. Ringo full Compose group control is outside scope. See [acceptance record](OPERATIONS-AND-ACCEPTANCE.md).
+
+## 단일 호스트에서의 집행 분리 · 목표
+
+| ID | 시작 조건 | 결정과 출력 | 실패 시 |
+|---|---|---|---|
+| WF-01 | Ryuzaki 보고 접수 | 사건에서 증거 출처와 불확실성을 보존하고 정책별 경로를 하나만 배정 | 출처와 대상 확인 전 보류 |
+| WF-02 | 사전 승인된 저영향 작업 | Light가 유효한 정책·권한 세대와 함께 요청 | 감독 불가 시 자율 의뢰 보류 |
+| WF-03 | 개별 확인 필요 | [Mikami](mikami/FDS.md)가 영향과 복구 조건을 제시하고 승인·실행을 구분 | 기한 또는 범위가 바뀌면 새 검토 |
+| WF-04 | 과잉 집행 의심 | [Matsuda](matsuda/FDS.md)가 독립 관측을 대조하고 단계적으로 검토 | 불확실한 경우 최종 정지 금지 |
+| WF-05 | 권한 변경과 실행 경합 | Runtime이 현재 권한과 조치 ID를 확인해 결과 기록 | 이미 접수된 요청은 조회만 허용 |

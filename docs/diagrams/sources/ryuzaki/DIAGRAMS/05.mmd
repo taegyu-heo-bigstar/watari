@@ -22,6 +22,6 @@ flowchart TD
     M -->|아니오| END["보고 없이 종료"]
     MED --> EV["event_id 및 증거·불확실성 구성"]
     LOW --> EV
-    EV --> SEND["Light POST /threats"]
+    EV --> QUEUE["영속 큐 저장"] --> SEND["Light POST /reports"]
     SEND --> RES["incident_id 포함 응답"]
-    SEND -.->|"보고 실패"| ERR
+    SEND -.->|"전송 실패"| WAIT["재시도 대기"]

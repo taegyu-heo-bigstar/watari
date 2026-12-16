@@ -1,0 +1,34 @@
+erDiagram
+    REVIEWS ||--o| DECISIONS : receives
+    REVIEWS ||--o| DISPATCHES : authorizes
+    REVIEWS ||--|{ EVIDENCE_REFS : cites
+    REVIEWS {
+        string review_id PK
+        string case_id
+        string action_id UK
+        int policy_version
+        int revision
+        string scope
+        string recovery_plan
+        string state
+        datetime created_at
+    }
+    EVIDENCE_REFS {
+        string review_id PK, FK
+        string report_id PK
+        string origin
+    }
+    DECISIONS {
+        string review_id PK, FK
+        string actor
+        string decision
+        string reason
+        datetime decided_at
+        datetime expires_at
+    }
+    DISPATCHES {
+        string command_id PK
+        string review_id FK, UK
+        string result
+        datetime observed_at
+    }
