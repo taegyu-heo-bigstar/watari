@@ -17,3 +17,7 @@ include = ["watari_common*", "core*", "runtime_controller*", "light*", "ryuzaki*
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
+
+[tool.setuptools.package-data]
+watari_common = ["_build_version.json"]
+runtime_controller = ["compatibility_matrix.json"]

@@ -1,3 +1,5 @@
+from watari_common.version import VERSION, metadata
+from watari_common.web import WebSessions
 import json
 import threading
 from uuid import uuid4
@@ -6,22 +8,58 @@ from fastapi import FastAPI, HTTPException, Request
 from watari_common.common import DB, authorize, digest, ident, now, canonical, redact
 
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS eyes_models(eyes_id TEXT PRIMARY KEY, model TEXT, observed_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS models(id TEXT, version TEXT, path TEXT, sha256 TEXT, PRIMARY KEY(id,version));
 CREATE TABLE IF NOT EXISTS analysis_events(event_id TEXT PRIMARY KEY, camera_id TEXT NOT NULL, fingerprint TEXT NOT NULL, summary TEXT NOT NULL, at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY, operation TEXT NOT NULL, result TEXT NOT NULL, at INTEGER NOT NULL);
 """
 
 def create_app(path,runtime,tokens,model_root="/models"):
-    app=FastAPI(title="Watari Core",version="0.0.1")
+    app=FastAPI(title="Watari Core",version=VERSION)
     db=DB(path,SCHEMA)
     lock=threading.RLock()
     root=Path(model_root).resolve()
+    ui=WebSessions(app,"core",tokens["admin"])
     def admin(req):
-        return authorize(req,tokens,("admin",))
+        return ui.admin(req)
+
+    @app.get("/version")
+    def version(request:Request):
+        admin(request)
+        return metadata("watari-core")
 
     @app.get("/health")
     def health():
         return {"status":"ok"}
+
+    @app.get("/readiness")
+    def readiness():
+        try:
+            db.one("SELECT 1 AS ok")
+            return runtime.call("GET","/readiness")
+        except Exception:
+            raise HTTPException(503,"Core not ready")
+
+    @app.post("/instances/{sid}/reconcile")
+    def reconcile(sid:str,body:dict,request:Request):
+        admin(request)
+        return runtime.call("POST",f"/instances/{ident(sid)}/reconcile",body)
+
+    @app.get("/instances/{sid}/observations")
+    def observations(sid:str,request:Request):
+        admin(request)
+        return runtime.call("GET",f"/observations/{ident(sid)}")
+
+    @app.get("/eyes/{sid}/metrics")
+    def eyes_metrics(sid:str,request:Request):
+        admin(request)
+        sid=ident(sid)
+        result=runtime.call("GET",f"/eyes/{sid}/metrics")
+        if result.get("status")=="OBSERVED":
+            with db.tx() as c:
+                c.execute("INSERT OR REPLACE INTO eyes_models VALUES(?,?,?)",(sid,result["model"],result["observed_at"]))
+        result["last_observed_model"]=db.one("SELECT * FROM eyes_models WHERE eyes_id=?",(sid,))
+        return result
 
     @app.get("/instances")
     def instances(request:Request):
@@ -32,6 +70,21 @@ def create_app(path,runtime,tokens,model_root="/models"):
     def instance(sid:str,request:Request):
         admin(request)
         return runtime.call("GET","/instances/"+ident(sid))
+
+    @app.get("/instances/{sid}/version")
+    def instance_version(sid:str,request:Request):
+        admin(request)
+        return runtime.call("GET",f"/instances/{ident(sid)}/version")
+
+    @app.post("/instances/{sid}/version/refresh")
+    def refresh_version(sid:str,request:Request):
+        admin(request)
+        return runtime.call("POST",f"/instances/{ident(sid)}/version/refresh")
+
+    @app.put("/instances/{sid}/version/backend")
+    def link_backend(sid:str,body:dict,request:Request):
+        admin(request)
+        return runtime.call("PUT",f"/instances/{ident(sid)}/version/backend",body)
 
     @app.post("/instances")
     def register(body:dict,request:Request):
@@ -143,6 +196,12 @@ def create_app(path,runtime,tokens,model_root="/models"):
     @app.get("/audit")
     def audit(request:Request):
         admin(request)
-        return {"data":db.all("SELECT * FROM audit ORDER BY id DESC LIMIT 1000")}
+        try:
+            records=runtime.call("GET","/audit/runtime")
+            runtime_status="AVAILABLE"
+        except HTTPException:
+            records=[]
+            runtime_status="UNKNOWN"
+        return {"data":db.all("SELECT * FROM audit ORDER BY id DESC LIMIT 1000"),"runtime":records,"runtime_status":runtime_status}
 
     return app

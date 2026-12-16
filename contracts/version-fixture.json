@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "project": "watari",
+  "image_component": null,
+  "component": "watari-core",
+  "version": "0.0.1",
+  "revision": null,
+  "dirty": null,
+  "contracts": {
+    "watari.runtime-http": "1"
+  }
+}

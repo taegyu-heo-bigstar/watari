@@ -39,3 +39,8 @@
 ## 검증
 
 [마이그레이션 시험](../../tests/test_light_storage.py), [통합 시험](../../tests/test_integration.py), [실제 Docker Compose smoke](../../tests/compose_smoke.py).
+
+
+## Schema v3 addendum
+
+Existing v2 entries and cause_of_death remain unchanged. Additive tables store policy revisions, action policy snapshots, explicit case closures and administrator decision audit. New approval and execution validate policy and expiry; earlier recorded outcomes remain accessible. See [operations](../OPERATIONS-AND-ACCEPTANCE.md).

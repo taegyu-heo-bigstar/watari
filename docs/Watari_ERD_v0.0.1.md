@@ -79,3 +79,8 @@ Watari는 관리 계층(watari-core)과 권한 제한 실행 계층(kira-task-fo
 ### Light 실제 스키마 v2 (구현 기준)
 
 설계 목표의 정책 테이블은 아직 미구현이다. 현재 실제 3개 테이블은 `cases`, `reports`, `death_note`이며 상세 ERD는 [Light ERD](light/DIAGRAMS.md) 및 [Death Note 명세](light/DEATH_NOTE.md)를 참조한다. 위 목표 ERD의 incidents/threat_events/security_actions는 각각 cases/reports/death_note에 대응한다.
+
+
+## Actual schema addendum
+
+Runtime adds instance_versions, ringo_backend_refs, recovery_checks and connection_attempts; Core adds eyes_models; Ryuzaki has independent durable rule and agent pending reports and rotation state; Light v3 adds policy_versions, death_note_policy, case_closures and decision_audit. These add to, not replace, existing data ownership and tables. See source migrations for actual schema; design diagrams remain the target model.

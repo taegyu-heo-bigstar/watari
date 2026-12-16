@@ -1,3 +1,4 @@
+from watari_common.version import VERSION, metadata
 import ipaddress
 import json
 from urllib.parse import urlsplit
@@ -42,10 +43,11 @@ class LocalModelPlanner:
 
 class Investigator:
     """Bounded, read-only investigation. Neither planner can issue runtime mutations."""
-    def __init__(self,runtime,light,planner=None):
+    def __init__(self,runtime,light,planner=None,outbox=None):
         self.runtime=runtime
         self.light=light
         self.planner=planner or self.default_planner
+        self.outbox=outbox
 
     @staticmethod
     def default_planner(state,observations):
@@ -77,18 +79,37 @@ class Investigator:
         abnormal=state["actual"]["status"] in ("dead","restarting","unknown") or (last.get("process_count") or 0)>50
         if not abnormal and not model_report:
             return {"target_id":sid,"report":None,"observations":len(observations)}
-        event={"event_id":digest(["ryuzaki",state["docker_id"],state["actual"]["status"],now()//300]),
+        event={
                "target_id":sid,"docker_id":state["docker_id"],"severity":"medium" if abnormal else "low",
                "evidence":f"State={state['actual']['status']}; process_count={last.get('process_count')}; planner_requested_report={model_report}",
                "uncertainty":"Anomaly or planner suspicion is not proof of intrusion. Baseline and operator review required."}
+        event["event_id"]=digest(["ryuzaki",event,now()//300])
+        if self.outbox:
+            self.outbox.enqueue(event)
+            report=self.outbox.flush().get(event["event_id"])
+            return {"target_id":sid,"report":report,"observations":len(observations),
+                    "queued_reports":self.outbox.pending()}
         report=self.light.call("POST","/reports",event)
         return {"target_id":sid,"report":report,"observations":len(observations)}
 
 def create_app(investigator,token,rules):
-    app=FastAPI(title="Ryuzaki",version="0.0.1")
+    app=FastAPI(title="Ryuzaki",version=VERSION)
+    @app.get("/version")
+    def version(request:Request):
+        authorize(request,{"admin":token},("admin",))
+        return metadata("ryuzaki")
+
     @app.get("/health")
     def health():
         return {"status":"ok","planner":"local-model" if isinstance(investigator.planner,LocalModelPlanner) else "bounded heuristic"}
+    @app.get("/readiness")
+    def readiness():
+        try:
+            rules.db.one("SELECT 1 AS ok")
+            return investigator.runtime.call("GET","/readiness")
+        except Exception:
+            raise HTTPException(503,"Ryuzaki not ready")
+
     @app.post("/investigate/{sid}")
     def investigate(sid:str,request:Request):
         authorize(request,{"admin":token},("admin",))

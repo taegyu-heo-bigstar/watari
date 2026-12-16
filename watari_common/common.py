@@ -87,7 +87,7 @@ class Client:
 
     def call(self, method, path, body=None):
         try:
-            with httpx.Client(timeout=60, transport=self.transport, trust_env=False) as client:
+            with httpx.Client(timeout=3 if path=="/readiness" else 60, transport=self.transport, trust_env=False) as client:
                 resp = client.request(method, self.url+path, json=body,
                                       headers={"Authorization": "Bearer "+self.token})
             if resp.status_code >= 400:

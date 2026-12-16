@@ -28,7 +28,7 @@ def test_legacy_light_migration(tmp_path):
     assert row["approved_by"]=="light-admin" and row["approved_at"]==12
     assert row["cause_of_death"] is None and row["death_at"] is None
     assert row["written_by"] is None and row["executed_at"] is None
-    assert {r["name"] for r in db.all("SELECT name FROM sqlite_master WHERE type='table'")}=={"cases","reports","death_note"}
+    assert {r["name"] for r in db.all("SELECT name FROM sqlite_master WHERE type='table'")}=={"cases","reports","death_note","policy_versions","case_closures","death_note_policy","decision_audit"}
     assert initialize(path).all("SELECT * FROM death_note")==[row]
     with db.tx() as c:
         assert c.execute("PRAGMA foreign_key_check").fetchall()==[]

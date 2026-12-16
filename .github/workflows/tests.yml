@@ -12,6 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: python3 scripts/sync-version.py
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -36,8 +37,18 @@ jobs:
           set -a
           source .env
           set +a
-          docker compose up -d --build
+          docker compose build --build-arg VCS_REVISION="$GITHUB_SHA" --build-arg VCS_DIRTY=false
+          docker compose up -d --no-build
           python tests/compose_smoke.py
+          for pair in watari-core:watari-core kira-task-force:kira-task-force light:light ryuzaki:ryuzaki; do
+            service=${pair%%:*}
+            role=${pair##*:}
+            id=$(docker compose ps -q "$service")
+            image=$(docker inspect -f '{{.Image}}' "$id")
+            docker image inspect --format '{{json .Config.Labels}}' "$image" > /tmp/watari-labels.json
+            docker compose exec -T "$service" python -c "import json; from watari_common.version import metadata; print(json.dumps(metadata('$role')))" > /tmp/watari-version.json
+            python scripts/check-image-version.py /tmp/watari-version.json /tmp/watari-labels.json
+          done
       - name: Clean disposable Compose environment
         if: always()
         run: docker compose down -v || true

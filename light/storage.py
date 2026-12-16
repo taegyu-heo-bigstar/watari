@@ -9,6 +9,9 @@ CREATE TABLE IF NOT EXISTS cases(
 CREATE TABLE IF NOT EXISTS reports(
  report_id TEXT PRIMARY KEY,case_id TEXT NOT NULL REFERENCES cases(case_id),
  source TEXT NOT NULL,fingerprint TEXT NOT NULL,payload TEXT NOT NULL,received_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS policy_versions(
+ policy_version INTEGER PRIMARY KEY, body TEXT NOT NULL, created_by TEXT NOT NULL,
+ reason TEXT NOT NULL, created_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS death_note(
  entry_id TEXT PRIMARY KEY,case_id TEXT NOT NULL REFERENCES cases(case_id),
  command_id TEXT UNIQUE NOT NULL,written_by TEXT,approved_by TEXT,
@@ -18,6 +21,14 @@ CREATE TABLE IF NOT EXISTS death_note(
  scope TEXT NOT NULL,approval TEXT NOT NULL,claim TEXT,result TEXT,
  written_at INTEGER NOT NULL,approved_at INTEGER,executed_at INTEGER,death_at INTEGER,
  CHECK(operation!='release' OR (cause_of_death IS NULL AND death_at IS NULL)));
+CREATE TABLE IF NOT EXISTS death_note_policy(
+ entry_id TEXT PRIMARY KEY REFERENCES death_note(entry_id),
+ policy_version INTEGER NOT NULL REFERENCES policy_versions(policy_version), snapshot TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS case_closures(
+ case_id TEXT PRIMARY KEY REFERENCES cases(case_id), actor TEXT NOT NULL, reason TEXT NOT NULL, closed_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS decision_audit(
+ id INTEGER PRIMARY KEY, entry_id TEXT NOT NULL REFERENCES death_note(entry_id), actor TEXT NOT NULL,
+ decision TEXT NOT NULL, at INTEGER NOT NULL);
 """
 
 def initialize(path):
@@ -56,5 +67,7 @@ def initialize(path):
                 c.execute("DROP TABLE "+name)
         if c.execute("PRAGMA foreign_key_check").fetchone():
             raise RuntimeError("Light foreign key check failed")
-        c.execute("PRAGMA user_version=2")
+        c.execute("INSERT OR IGNORE INTO policy_versions VALUES(1,?,?,?,?)",
+                  (json.dumps({"allowed_operations":["quarantine","disconnect","release"],"approval_seconds":300}),"system","baseline policy",0))
+        c.execute("PRAGMA user_version=3")
     return db

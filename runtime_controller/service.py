@@ -1,3 +1,5 @@
+from watari_common.version import VERSION, metadata
+from .versions import VersionRegistry
 import hmac
 import json
 import os
@@ -15,6 +17,11 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS instances(
  service_id TEXT PRIMARY KEY, docker_id TEXT UNIQUE NOT NULL, service_type TEXT NOT NULL,
  version INTEGER NOT NULL DEFAULT 1, registration TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS instance_versions(
+ service_id TEXT PRIMARY KEY REFERENCES instances(service_id), docker_id TEXT NOT NULL,
+ image_id TEXT, observed TEXT NOT NULL, observed_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS ringo_backend_refs(
+ service_id TEXT PRIMARY KEY REFERENCES instances(service_id), backend_id TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS connections(
  misa_id TEXT PRIMARY KEY REFERENCES instances(service_id),
  desired TEXT NOT NULL, verified TEXT, status TEXT NOT NULL);
@@ -28,6 +35,12 @@ CREATE TABLE IF NOT EXISTS quarantines(
  released_by TEXT REFERENCES commands(command_id), networks TEXT NOT NULL DEFAULT '[]',
  opened_at INTEGER NOT NULL, released_at INTEGER);
 CREATE UNIQUE INDEX IF NOT EXISTS one_open_quarantine ON quarantines(target_id) WHERE released_at IS NULL;
+CREATE TABLE IF NOT EXISTS recovery_checks(
+ service_id TEXT PRIMARY KEY REFERENCES instances(service_id), required INTEGER NOT NULL,
+ checked_at INTEGER, reason TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS connection_attempts(
+ misa_id TEXT PRIMARY KEY REFERENCES instances(service_id), status TEXT NOT NULL,
+ verified_at INTEGER, completed_at INTEGER, rollback TEXT);
 CREATE TABLE IF NOT EXISTS audit_logs(
  id INTEGER PRIMARY KEY, command_id TEXT, target_id TEXT, role TEXT, operation TEXT,
  result TEXT, at INTEGER NOT NULL);
@@ -78,8 +91,13 @@ class Runtime:
         self.root = Path(config_root).resolve()
         self.root.mkdir(parents=True, exist_ok=True)
         self.lock = threading.RLock()
+        self.versions = VersionRegistry(self)
         # A crash during a Docker operation is ambiguous; do not replay it.
         with self.db.tx() as c:
+            c.execute("""INSERT INTO recovery_checks(service_id,required,reason)
+                         SELECT DISTINCT instances.service_id,1,'interrupted operation' FROM commands
+                         JOIN instances ON commands.target_id=instances.service_id WHERE commands.status='RUNNING'
+                         ON CONFLICT(service_id) DO UPDATE SET required=1,reason=excluded.reason""")
             c.execute("UPDATE commands SET status='UNKNOWN' WHERE status='RUNNING'")
 
     def get(self, sid, active=True):
@@ -98,6 +116,33 @@ class Runtime:
             raise HTTPException(409, "container identity or management label changed")
         return a
 
+    def recovery_required(self,sid):
+        row=self.db.one("SELECT required FROM recovery_checks WHERE service_id=?",(sid,))
+        return bool(row and row["required"])
+
+    def reconcile(self,sid,confirm):
+        with self.lock:
+            row=self.get(sid)
+            a=self.actual(row)
+            safe=a["status"] in ("running","exited","created") and a["restart_policy"]=="no"
+            if self.quarantine(sid) and a["status"] not in ("exited","created"):
+                safe=False
+            if confirm:
+                if not safe:
+                    raise HTTPException(409,"recovery state not safe")
+                with self.db.tx() as c:
+                    c.execute("""INSERT INTO recovery_checks VALUES(?,0,?,'operator verified')
+                      ON CONFLICT(service_id) DO UPDATE SET required=0,checked_at=excluded.checked_at,reason=excluded.reason""",(sid,now()))
+                    self.audit(c,None,sid,"core","reconcile","CONFIRMED")
+            return {"service_id":sid,"observed":a,"quarantined":bool(self.quarantine(sid)),
+                    "recovery_required":self.recovery_required(sid),"safe":safe}
+
+    def readiness(self):
+        self.db.one("SELECT 1 AS ok")
+        if hasattr(self.adapter,"ping") and not self.adapter.ping():
+            raise HTTPException(503,"Docker unavailable")
+        return {"status":"ready"}
+
     def quarantine(self, sid):
         return self.db.one("SELECT * FROM quarantines WHERE target_id=? AND released_at IS NULL", (sid,))
 
@@ -107,7 +152,7 @@ class Runtime:
             a = self.actual(row)
         except HTTPException:
             a = {"status": "unknown", "health": "unknown", "networks": []}
-        return {**row, "actual": a, "quarantined": bool(self.quarantine(sid))}
+        return {**row, "actual": a, "quarantined": bool(self.quarantine(sid)), "software": self.versions.summary(sid), "recovery_required":self.recovery_required(sid)}
 
     def audit(self, c, cid, sid, role, op, result):
         c.execute("INSERT INTO audit_logs(command_id,target_id,role,operation,result,at) VALUES(?,?,?,?,?,?)",
@@ -131,6 +176,9 @@ class Runtime:
         with self.db.tx() as c:
             c.execute("UPDATE commands SET status=?,result=? WHERE command_id=?", (status, canonical(result), cid))
             self.audit(c, cid, sid, role, op, status)
+            if status=="UNKNOWN" and c.execute("SELECT 1 FROM instances WHERE service_id=?",(sid,)).fetchone():
+                c.execute("""INSERT INTO recovery_checks(service_id,required,reason) VALUES(?,1,'unverified operation')
+                    ON CONFLICT(service_id) DO UPDATE SET required=1,reason=excluded.reason""",(sid,))
         return self.result(self.db.one("SELECT * FROM commands WHERE command_id=?", (cid,)))
 
     def register(self, body):
@@ -150,7 +198,9 @@ class Runtime:
                 self.begin(c, cid, sid, "core", "register", fp)
                 c.execute("INSERT INTO instances VALUES(?,?,?,1,'REGISTERED')",
                           (sid, body["docker_id"], body["service_type"]))
-            return self.finish(cid, sid, "core", "register", "SUCCEEDED", {"registered": sid})
+            result = self.finish(cid, sid, "core", "register", "SUCCEEDED", {"registered": sid})
+            self.versions.refresh(sid)
+            return result
 
     def consumers(self, sid):
         rows = self.db.all("SELECT * FROM connections")
@@ -167,6 +217,8 @@ class Runtime:
                 return old
             row = self.get(sid)
             a = self.actual(row)
+            if op!="stop" and (self.recovery_required(sid) or a["restart_policy"]!="no"):
+                raise HTTPException(409,"recovery review or restart policy check required")
             if self.quarantine(sid) and op != "stop":
                 raise HTTPException(409, "quarantined")
             if op in ("stop", "restart", "unregister"):
@@ -209,7 +261,7 @@ class Runtime:
             if old:
                 return old
             row = self.get(sid)
-            if row["service_type"] != "misa" or self.quarantine(sid):
+            if row["service_type"] != "misa" or self.quarantine(sid) or self.recovery_required(sid):
                 raise HTTPException(409, "not an available Misa")
             # Opt-in file contract. No arbitrary host paths or arbitrary URL fetches.
             path = self.root / (sid+".json")
@@ -229,9 +281,14 @@ class Runtime:
                         raise HTTPException(422, "use RTSP URI without inline credentials or query")
                 for key, typ in (("ringo_id","ringo"),("eyes_id","eyes")):
                     ref = cfg.get(key)
-                    if ref and (self.get(ref)["service_type"] != typ or self.quarantine(ref)):
-                        raise HTTPException(409, "incompatible dependency")
+                    if ref:
+                        dep=self.get(ref)
+                        state=self.actual(dep)
+                        if dep["service_type"]!=typ or self.quarantine(ref) or self.recovery_required(ref) or state["status"]!="running" or state["restart_policy"]!="no":
+                            raise HTTPException(409,"dependency unavailable or incompatible")
             a = self.actual(row)
+            if a["restart_policy"]!="no":
+                raise HTTPException(409,"restart policy changed")
             op = "disconnect" if remove else "connect"
             with self.db.tx() as c:
                 self.begin(c, cid, sid, "core", op, fp)
@@ -269,17 +326,22 @@ class Runtime:
                 with self.db.tx() as c:
                     c.execute("UPDATE connections SET verified=?,status=? WHERE misa_id=?",
                               (canonical(cfg) if confirmed else None, state, sid))
+                    c.execute("INSERT OR REPLACE INTO connection_attempts VALUES(?,?,?,?,?)",(sid,state,now(),now(),None))
                 return self.finish(cid, sid, "core", op, "SUCCEEDED" if confirmed else "UNKNOWN", {"connection_status":state})
             except Exception:
+                rollback="UNVERIFIED"
                 try:
                     self.adapter.operate(row["docker_id"],"stop")
                     if self.actual(row)["status"] in ("exited","created"):
                         write_config(previous)
+                        if path.read_bytes()==previous:
+                            rollback="RESTORED_STOPPED"
                 except Exception:
                     pass
                 with self.db.tx() as c:
                     c.execute("UPDATE connections SET status='FAILED' WHERE misa_id=?", (sid,))
-                return self.finish(cid,sid,"core",op,"FAILED",{"reason":"configuration change failed; target left stopped or unknown"})
+                    c.execute("INSERT OR REPLACE INTO connection_attempts VALUES(?,?,?,?,?)",(sid,"FAILED",None,now(),rollback))
+                return self.finish(cid,sid,"core",op,"FAILED" if rollback=="RESTORED_STOPPED" else "UNKNOWN",{"reason":"configuration change failed","rollback":rollback})
 
     def security(self, body):
         claim = {k:v for k,v in body.items() if k != "signature"}
@@ -302,6 +364,8 @@ class Runtime:
             if sorted(self.consumers(sid)) != sorted(body["affected"]):
                 raise HTTPException(409,"dependent scope changed; reapproval required")
             q = self.quarantine(sid)
+            if op == "release" and self.recovery_required(sid):
+                raise HTTPException(409,"recovery review required before release")
             if op == "release" and not q:
                 raise HTTPException(409,"no open quarantine")
             if op == "release" and sorted(json.loads(q["networks"])) != sorted(body["networks"]):
@@ -358,13 +422,55 @@ class Runtime:
 
 
 def create_app(runtime, tokens):
-    app = FastAPI(title="Kira Task Force",version="0.0.1")
+    app = FastAPI(title="Kira Task Force",version=VERSION)
     def auth(req, roles):
         return authorize(req,tokens,roles)
+
+    def mutation(sid,cid,role,operation,fn):
+        try:
+            return fn()
+        except HTTPException as exc:
+            with runtime.db.tx() as c:
+                runtime.audit(c,cid,sid,role,operation,"DENIED_"+str(exc.status_code))
+            raise
+
+    @app.get("/version")
+    def version(request:Request):
+        auth(request,("core","light","ryuzaki"))
+        return metadata("kira-task-force")
 
     @app.get("/health")
     def health():
         return {"status":"ok"}
+
+    @app.get("/readiness")
+    def readiness():
+        try:
+            return runtime.readiness()
+        except Exception:
+            raise HTTPException(503,"Runtime not ready")
+
+    @app.post("/instances/{sid}/reconcile")
+    def reconcile(sid:str,body:dict,request:Request):
+        auth(request,("core",))
+        return runtime.reconcile(sid,body.get("confirm") is True)
+
+    @app.get("/eyes/{sid}/metrics")
+    def eyes_metrics(sid:str,request:Request):
+        auth(request,("core","ryuzaki"))
+        row=runtime.get(sid)
+        if row["service_type"]!="eyes":
+            raise HTTPException(409,"Eyes required")
+        try:
+            runtime.actual(row)
+            return runtime.adapter.eyes_metrics(row["docker_id"])
+        except Exception:
+            return {"status":"UNKNOWN","model":None,"model_version":None,"queue_depth":None,"queue_capacity":None}
+
+    @app.get("/audit/runtime")
+    def audit_runtime(request:Request):
+        auth(request,("core",))
+        return runtime.db.all("SELECT * FROM audit_logs ORDER BY id DESC LIMIT 1000")
 
     @app.get("/instances")
     def instances(request:Request):
@@ -376,30 +482,45 @@ def create_app(runtime, tokens):
         auth(request,("core","light","ryuzaki"))
         return runtime.view(sid)
 
+    @app.get("/instances/{sid}/version")
+    def instance_version(sid:str,request:Request):
+        auth(request,("core","light","ryuzaki"))
+        return runtime.versions.get(sid)
+
+    @app.post("/instances/{sid}/version/refresh")
+    def refresh_version(sid:str,request:Request):
+        auth(request,("core",))
+        return runtime.versions.refresh(sid)
+
+    @app.put("/instances/{sid}/version/backend")
+    def link_backend(sid:str,body:dict,request:Request):
+        auth(request,("core",))
+        return runtime.versions.link_backend(sid,ident(body.get("docker_id")))
+
     @app.post("/instances")
     def register(body:Registration,request:Request):
         auth(request,("core",))
-        return runtime.register(body.model_dump())
+        return mutation(body.service_id,body.command_id,"core","register",lambda:runtime.register(body.model_dump()))
 
     @app.post("/instances/{sid}/{op}")
     def control(sid:str,op:Literal["start","stop","restart","unregister"],body:Command,request:Request):
         auth(request,("core",))
-        return runtime.regular(sid,op,body.command_id)
+        return mutation(sid,body.command_id,"core",op,lambda:runtime.regular(sid,op,body.command_id))
 
     @app.get("/connections")
     def connections(request:Request):
         auth(request,("core","light"))
-        return runtime.db.all("SELECT * FROM connections")
+        return runtime.db.all("SELECT connections.*,connection_attempts.completed_at,connection_attempts.verified_at,connection_attempts.rollback FROM connections LEFT JOIN connection_attempts USING(misa_id)")
 
     @app.put("/connections/{sid}")
     def connect(sid:str,body:Connection,request:Request):
         auth(request,("core",))
-        return runtime.connection(sid,body.model_dump())
+        return mutation(sid,body.command_id,"core","connect",lambda:runtime.connection(sid,body.model_dump()))
 
     @app.delete("/connections/{sid}")
     def disconnect(sid:str,body:Command,request:Request):
         auth(request,("core",))
-        return runtime.connection(sid,body.model_dump(),True)
+        return mutation(sid,body.command_id,"core","disconnect",lambda:runtime.connection(sid,body.model_dump(),True))
 
     @app.get("/observations/{sid}")
     def observations(sid:str,request:Request):
@@ -429,6 +550,6 @@ def create_app(runtime, tokens):
         auth(request,("light",))
         if op!=body.operation:
             raise HTTPException(422,"operation mismatch")
-        return runtime.security(body.model_dump())
+        return mutation(body.target_id,body.command_id,"light",op,lambda:runtime.security(body.model_dump()))
 
     return app

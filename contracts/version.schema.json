@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VMC-001 version metadata",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "project",
+    "image_component",
+    "component",
+    "version",
+    "revision",
+    "dirty",
+    "contracts"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "project": {
+      "enum": [
+        "ringo",
+        "misa",
+        "watari"
+      ]
+    },
+    "image_component": {
+      "enum": [
+        null,
+        "ringo-gateway",
+        "ringo-backend",
+        "misa-runtime",
+        "watari-runtime"
+      ]
+    },
+    "component": {
+      "enum": [
+        null,
+        "gateway",
+        "backend",
+        "misa-cli",
+        "misa-misa",
+        "shinigami-eyes",
+        "watari-core",
+        "kira-task-force",
+        "ryuzaki",
+        "light"
+      ]
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "revision": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "dirty": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "contracts": {
+      "type": "object",
+      "maxProperties": 16,
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9.-]{0,63}$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,5}$"
+      }
+    }
+  }
+}

@@ -26,6 +26,37 @@ class DockerRuntime:
                 "networks": sorted(x.get("NetworkID") for x in
                     (a.get("NetworkSettings", {}).get("Networks") or {}).values() if x.get("NetworkID"))}
 
+    def image_metadata(self, docker_id):
+        from .versions import LABEL_KEYS
+        obj = self.client.containers.get(docker_id)
+        obj.reload()
+        if obj.id != docker_id:
+            raise ValueError("full container ID mismatch")
+        image_id = obj.attrs.get("Image")
+        image = self.client.images.get(image_id)
+        if image.id != image_id:
+            raise ValueError("image identity mismatch")
+        labels = image.attrs.get("Config", {}).get("Labels") or {}
+        return {"image_id": image_id, "repo_digests": image.attrs.get("RepoDigests") or [],
+                "labels": {k: labels[k] for k in LABEL_KEYS if k in labels}}
+
+    def ringo_backend_image(self, gateway_id, backend_id):
+        gateway = self.client.containers.get(gateway_id)
+        backend = self.client.containers.get(backend_id)
+        gateway.reload()
+        backend.reload()
+        if gateway.id != gateway_id or backend.id != backend_id:
+            raise ValueError("identity mismatch")
+        g = gateway.attrs.get("Config",{}).get("Labels") or {}
+        b = backend.attrs.get("Config",{}).get("Labels") or {}
+        mode = backend.attrs.get("HostConfig",{}).get("NetworkMode","")
+        project = g.get("com.docker.compose.project")
+        if not project or b.get("com.docker.compose.project") != project or g.get("com.docker.compose.service") != "gateway" or b.get("com.docker.compose.service") != "backend":
+            raise ValueError("not the same Ringo Compose project")
+        if not mode.startswith("container:") or self.client.containers.get(mode.split(":",1)[1]).id != gateway_id:
+            raise ValueError("not sharing the registered gateway namespace")
+        return self.image_metadata(backend_id)
+
     def operate(self, docker_id, operation):
         obj = self.client.containers.get(docker_id)
         if operation == "start":
@@ -37,6 +68,36 @@ class DockerRuntime:
         else:
             raise ValueError("unsupported operation")
 
+    def ping(self):
+        return bool(self.client.ping())
+
+    def eyes_metrics(self,docker_id):
+        from datetime import datetime,timezone
+        import re
+        obj=self.client.containers.get(docker_id)
+        obj.reload()
+        if obj.id!=docker_id:
+            raise ValueError("identity mismatch")
+        health=obj.attrs.get("State",{}).get("Health",{})
+        entries=health.get("Log") or []
+        if health.get("Status")!="healthy" or not entries:
+            raise ValueError("health unavailable")
+        last=entries[-1]
+        raw=last.get("Output","")
+        if last.get("ExitCode")!=0 or len(raw)>2048:
+            raise ValueError("telemetry unavailable")
+        stamp=datetime.fromisoformat(last["End"].replace("Z","+00:00"))
+        age=(datetime.now(timezone.utc)-stamp).total_seconds()
+        if not -5<=age<=20:
+            raise ValueError("stale observation")
+        data=json.loads(raw)
+        model=data.get("model")
+        depth,capacity=data.get("queue_depth"),data.get("queue_capacity")
+        if data.get("kind")!="misa-eyes-health-v1" or not isinstance(model,str) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,128}",model) or type(depth) is not int or type(capacity) is not int or not 0<=depth<=capacity<=65536:
+            raise ValueError("invalid observation")
+        return {"status":"OBSERVED","model":model,"model_version":None,"queue_depth":depth,
+                "queue_capacity":capacity,"observed_at":int(stamp.timestamp())}
+
     def observe(self, docker_id):
         obj = self.client.containers.get(docker_id)
         state = self.inspect(docker_id)
@@ -44,6 +105,14 @@ class DockerRuntime:
         if state["status"] == "running":
             stats = obj.stats(stream=False)
             result["memory_bytes"] = stats.get("memory_stats", {}).get("usage")
+            cpu,previous=stats.get("cpu_stats") or {},stats.get("precpu_stats") or {}
+            try:
+                work=cpu["cpu_usage"]["total_usage"]-previous["cpu_usage"]["total_usage"]
+                total=cpu["system_cpu_usage"]-previous["system_cpu_usage"]
+                cores=cpu.get("online_cpus") or len(cpu["cpu_usage"].get("percpu_usage",[]))
+                result["cpu_percent"]=round(work/total*cores*100,2) if total>0 and work>=0 and cores>0 else None
+            except (KeyError,TypeError,ZeroDivisionError):
+                result["cpu_percent"]=None
             # Process count only: command lines may contain credentials.
             result["process_count"] = len(obj.top().get("Processes", []))
         return result

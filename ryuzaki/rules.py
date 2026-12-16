@@ -1,56 +1,57 @@
-"""Deterministic threat detection, independent of the agent and model."""
-import json
+"""Deterministic limited monitoring; anomalies are not proof of intrusion."""
 import threading
 from fastapi import HTTPException
-from watari_common.common import DB, canonical, digest, now
-
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS pending_reports(
- event_id TEXT PRIMARY KEY, payload TEXT NOT NULL,
- delivered INTEGER NOT NULL DEFAULT 0);
-"""
+from watari_common.common import digest, now
+from .outbox import ReportOutbox
+from .rotation import Rotation
 
 class RuleDetector:
-    def __init__(self,path,runtime,light):
-        self.db=DB(path,SCHEMA)
+    def __init__(self,path,runtime,light,memory_limit=None,cpu_limit=None):
+        self.outbox=ReportOutbox(path,light)
+        self.db=self.outbox.db
         self.runtime=runtime
         self.light=light
         self.lock=threading.Lock()
+        self.rotation=Rotation()
+        self.memory_limit=memory_limit
+        self.cpu_limit=cpu_limit
+
+    def report(self,row,rule,evidence):
+        event={"event_id":digest(["ryuzaki-rule",row["docker_id"],rule,evidence,now()//300]),
+               "target_id":row["service_id"],"docker_id":row["docker_id"],
+               "severity":"medium","evidence":evidence,
+               "uncertainty":"May be an ordinary operational failure; investigate."}
+        self.outbox.enqueue(event)
 
     def poll(self):
-        # Do not let simultaneous manual and periodic cycles race.
         if not self.lock.acquire(blocking=False):
             raise HTTPException(409,"rule scan already running")
         try:
-            # Drain previously collected reports even if new observations fail.
             sent=self.flush()
             rows=self.runtime.call("GET","/instances")
             for row in rows:
-                if row["quarantined"]:
-                    continue
-                status=row["actual"]["status"]
-                if status not in ("dead","restarting","unknown"):
-                    continue
-                event={"event_id":digest(["ryuzaki-rule",row["docker_id"],status,now()//300]),
-                       "target_id":row["service_id"],"docker_id":row["docker_id"],
-                       "severity":"medium","evidence":f"Observed status: {status}",
-                       "uncertainty":"May be an ordinary operational failure; investigate."}
-                with self.db.tx() as c:
-                    c.execute("INSERT OR IGNORE INTO pending_reports(event_id,payload) VALUES(?,?)",
-                              (event["event_id"],canonical(event)))
-            return {"ok":True,"delivered":sent+self.flush(),
-                    "pending":self.db.one("SELECT count(*) AS n FROM pending_reports WHERE delivered=0")["n"]}
+                if row["quarantined"]: continue
+                state=row["actual"]
+                status=state.get("status","unknown")
+                if status in ("dead","restarting","unknown"):
+                    self.report(row,"status",f"Observed status: {status}")
+                if state.get("health")=="unhealthy":
+                    self.report(row,"health","Observed unhealthy Docker health")
+                if state.get("restart_policy","no")!="no":
+                    self.report(row,"restart-policy","Managed restart policy changed")
+            # Only fetch resource telemetry if explicitly configured, in a rotating bounded batch.
+            if self.memory_limit or self.cpu_limit:
+                for row in self.rotation.select(rows):
+                    try:
+                        sample=self.runtime.call("GET","/observations/"+row["service_id"])
+                    except HTTPException:
+                        continue
+                    for k,limit in (("memory_bytes",self.memory_limit),("cpu_percent",self.cpu_limit)):
+                        if limit and isinstance(sample.get(k),(int,float)) and sample[k]>limit:
+                            self.report(row,k,f"Configured {k} limit exceeded")
+            return {"ok":True,"delivered":sent+self.flush(),"pending":self.outbox.pending()}
         finally:
             self.lock.release()
 
     def flush(self):
-        sent=0
-        for p in self.db.all("SELECT * FROM pending_reports WHERE delivered=0 LIMIT 50"):
-            try:
-                self.light.call("POST","/reports",json.loads(p["payload"]))
-            except HTTPException:
-                continue
-            with self.db.tx() as c:
-                c.execute("UPDATE pending_reports SET delivered=1 WHERE event_id=?",(p["event_id"],))
-            sent+=1
-        return sent
+        return len(self.outbox.flush())
