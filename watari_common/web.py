@@ -12,7 +12,7 @@ from fastapi import HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from .common import authorize
 
-STYLE="""*{box-sizing:border-box}body{margin:0;background:#101923;color:#e6edf4;font:15px system-ui,sans-serif}main{max-width:1150px;margin:auto;padding:24px}
+STYLE="""*{box-sizing:border-box}body{margin:0;background:#101923;color:#e6edf4;font:15px system-ui,sans-serif}main{overflow-wrap:anywhere;max-width:1150px;margin:auto;padding:24px}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px}h1{font-size:26px}h2{font-size:17px}h3{font-size:15px}
 .panel{border:1px solid #34485b;border-radius:12px;background:#172737;padding:18px;margin:16px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
 label{display:block;color:#c9d9e8;margin:8px 0}input,select,textarea{width:100%;background:#0c1520;color:#e6edf4;border:1px solid #557087;border-radius:6px;padding:10px}
@@ -91,7 +91,7 @@ class WebSessions:
         csp="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; connect-src 'self'"
         if nonce: csp+="; script-src 'nonce-"+nonce+"'"
         return HTMLResponse("<!doctype html><html lang='en'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>"+html.escape(self.role)+" | Watari</title><style>"+STYLE+"</style><main>"+body+"</main></html>",
-            headers={"Cache-Control":"no-store","Content-Security-Policy":csp,"X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"})
+            headers={"Cache-Control":"no-store","Content-Security-Policy":csp,"X-Content-Type-Options":"nosniff","Referrer-Policy":"same-origin"})
 
     def login_page(self):
         return self.response("<h1>"+html.escape(self.role.upper())+"</h1><section class='panel'><h2>Administrator login</h2><form method='post' action='/ui/login'><label>Username<input name='username' value='admin' autocomplete='username' required></label><label>Password<input type='password' name='password' autocomplete='current-password' required></label><button>Sign in</button></form></section>")

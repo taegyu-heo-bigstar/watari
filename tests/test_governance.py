@@ -248,3 +248,17 @@ def test_session_and_csrf(system):
         csrf = re.search(r'csrf="([^"]+)"', page.text)[1]
         assert c.post("/ui/logout").status_code == 403
         assert c.post("/ui/logout", headers={"X-CSRF-Token":csrf}, follow_redirects=False).status_code == 303
+
+
+def test_login_preserves_same_origin_and_rejects_other_origins(system):
+    for name in ("mk", "mt"):
+        client = TestClient(system[name].app)
+        page = client.get("/ui/login")
+        # no-referrer makes a Chromium form submit Origin: null, even back to itself.
+        assert page.headers["referrer-policy"] == "same-origin"
+        data = {"username": "admin", "password": name}
+        for origin in ("null", "http://testserver:9090"):
+            assert client.post("/ui/login", data=data, headers={"Origin": origin}).status_code == 403
+        response = client.post("/ui/login", data=data, headers={"Origin": "http://testserver",
+                               "Sec-Fetch-Site": "same-origin"}, follow_redirects=False)
+        assert response.status_code == 303
