@@ -1,0 +1,17 @@
+flowchart TD
+    A["관리자 · 보안 서비스 설정"] --> B["Watari Core<br/>변경 대상과 영향 확인"]
+    B --> C["Kira Task Force<br/>설정 세대와 선행 조건 재검증"]
+    C --> D{"요청을 적용할 수 있는가"}
+    D -->|아니요| E["변경 보류<br/>사유와 해결 방법 표시"]
+    D -->|예| F["요청 기록 · 영향받는 집행 권한 잠금"]
+    F --> G["중지 대상의 미결 명령 대조<br/>종속 서비스부터 중지"]
+    G --> H["선행 서비스부터 기동<br/>준비 상태 확인"]
+    H --> I{"실제 상태와 목표가 일치하는가"}
+    I -->|예| J["허용된 권한만 부여<br/>설정 확정 및 감사 기록"]
+    I -->|아니요 또는 불명| K["실제 상태 재조회 · 복구 대기<br/>관련 집행 차단"]
+    K --> L["운영자 확인 후 재적용"]
+    L --> B
+    classDef normal fill:#e5f7ef,stroke:#207550,color:#124932
+    classDef hold fill:#fff1de,stroke:#a46c1c,color:#73460c
+    class J normal
+    class E,K hold

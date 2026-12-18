@@ -1,5 +1,7 @@
 # watari
 
+[작업 계획서 · 단일 설치와 보안 서비스 선택 실행](docs/OPTIONAL-SERVICES-PLAN.ko.md) · 구현 전 제안
+
 [Ryuzaki · Light 모델 설정과 정기 보안 검토](docs/LLM-AND-REVIEWS.ko.md) — OpenAI, Gemini, Ollama 선택 지원. KST 06:00·18:00 공개 권고 및 등록 자산 검토.
 ワタリには、もしものことがあった場合、全データが残らないようにしておけと言ってあります。 (A self-hosted management system for service lifecycle, connections, shared resources, and data security.)
 

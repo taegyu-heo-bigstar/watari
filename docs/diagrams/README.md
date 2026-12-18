@@ -20,10 +20,11 @@ python scripts/render-mermaid.py --jobs 2
 
 If any rendering fails, the script reports affected source paths and does not apply partial PNG updates. See [Mermaid CLI](https://github.com/mermaid-js/mermaid-cli).
 
-## 문서별 원본 (59개)
+## 문서별 원본 (60개)
 
 | 문서 | 도식 수 |
 |---|---:|
+| [OPTIONAL-SERVICES-PLAN.ko.md](../OPTIONAL-SERVICES-PLAN.ko.md) | 1 |
 | [Watari_Class_Diagram_v0.0.1.md](../Watari_Class_Diagram_v0.0.1.md) | 2 |
 | [Watari_ERD_v0.0.1.md](../Watari_ERD_v0.0.1.md) | 5 |
 | [Watari_Functional_Specification_v0.0.1.md](../Watari_Functional_Specification_v0.0.1.md) | 1 |
