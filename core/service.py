@@ -27,6 +27,10 @@ def create_app(path,runtime,tokens,model_root="/models", *, optional=False):
     def admin(req):
         return ui.admin(req)
 
+    if optional:
+        from .discovery import install as install_discovery
+        install_discovery(app, admin, runtime)
+
     @app.get("/version")
     def version(request:Request):
         admin(request)

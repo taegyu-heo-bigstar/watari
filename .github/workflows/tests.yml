@@ -72,6 +72,17 @@ jobs:
           set +a
           docker compose up -d --no-build
           python tests/optional_smoke.py
+          docker compose down
+      - name: Private UDP discovery and first registration preview
+        run: |
+          export COMPOSE_PROJECT_NAME=watarioptional
+          set -a
+          source .env
+          set +a
+          scripts/discovery-compose.sh -f tests/discovery.fixture.yaml up -d --no-build watari-core discovery-eyes
+          scripts/discovery-compose.sh -f tests/discovery.fixture.yaml create --no-build discovery-misa
+          python tests/discovery_smoke.py
+          scripts/discovery-compose.sh -f tests/discovery.fixture.yaml down
       - name: Clean disposable Compose environment
         if: always()
         run: |

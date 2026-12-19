@@ -168,9 +168,13 @@ class WebSessions:
         # JSON contains only static route definitions and a per-session CSRF nonce. Use textContent for all data.
         ops=json.dumps(operations).replace("<","\\u003c")
         services = '<a href="/ui/services">시스템 설정 · 보안 서비스 →</a>' if getattr(self,"optional",False) else ""
+        panel = script = ""
+        if getattr(self, "optional", False):
+            from core.discovery_ui import PANEL, SCRIPT
+            panel, script = PANEL, SCRIPT
         csrf=json.dumps(session["csrf"])
         return self.response(f"""<header><div><h1>Watari / {html.escape(self.role.title())}</h1><small>{html.escape(session['actor'])} · local administration</small></div>{services}<button id="logout">Sign out</button></header>
-<section class="panel"><h2>Operation and review</h2><div class="grid"><div><label>Operation<select id="op">{options}</select></label><label>Service / case / command ID<input id="target" placeholder="Exact registered ID"></label><button id="run">Run / refresh</button><small id="method"></small></div>
+{panel}<section class="panel"><h2>Operation and review</h2><div class="grid"><div><label>Operation<select id="op">{options}</select></label><label>Service / case / command ID<input id="target" placeholder="Exact registered ID"></label><button id="run">Run / refresh</button><small id="method"></small></div>
 <div><label>Request details<textarea id="payload" rows="7" spellcheck="false"></textarea></label><small>Mutation requests require confirmation. Security execution also requires a separate approved Light action.</small></div></div></section>
 <section class="panel"><h2>Result</h2><p id="status" aria-live="polite">Choose a read operation.</p><pre id="result"></pre></section>
 <script nonce="{nonce}">
@@ -178,6 +182,7 @@ const ops={ops},csrf={csrf}; const by=id=>document.getElementById(id);
 function selected(){{return ops[Number(by('op').value)];}}
 function change(){{let [name,method,path,body]=selected();by('method').textContent=method+' '+path;by('payload').value=body===null?'':JSON.stringify(body,null,2);by('target').disabled=!path.includes('{{id}}');by('payload').disabled=body===null;}}
 by('op').onchange=change;change();
+{script}
 by('run').onclick=async()=>{{let [name,method,path,body]=selected();let target=by('target').value.trim();
 if(path.includes('{{id}}')){{if(!target){{by('status').textContent='ID required';return;}}path=path.replace('{{id}}',encodeURIComponent(target));}}
 let data;

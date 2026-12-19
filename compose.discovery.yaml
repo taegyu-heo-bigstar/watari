@@ -1,0 +1,14 @@
+services:
+  watari-core:
+    command: ["python", "-m", "core.discovery"]
+    environment:
+      WATARI_DISCOVERY: "${WATARI_DISCOVERY:-1}"
+    networks:
+      management:
+        interface_name: wtadmin0
+        gw_priority: 1
+      watari-media:
+        interface_name: wtmedia0
+networks:
+  watari-media:
+    external: true

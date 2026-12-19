@@ -466,6 +466,19 @@ def create_app(runtime, tokens, supervisor=None):
     def health():
         return {"status":"ok"}
 
+    @app.get("/system/discovery")
+    def inventory(request: Request):
+        auth(request, ("core",))
+        try:
+            items = runtime.adapter.discovery_inventory()
+        except Exception:
+            raise HTTPException(503, "private media inventory unavailable")
+        for item in items:
+            item["known"] = bool(runtime.db.one(
+                "SELECT 1 FROM instances WHERE lower(service_id)=lower(?) OR docker_id=?",
+                (item["service_id"], item["docker_id"])))
+        return items
+
     @app.get("/readiness")
     def readiness():
         try:

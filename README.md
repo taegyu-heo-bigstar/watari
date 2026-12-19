@@ -1,5 +1,7 @@
 # watari
 
+[Ringo · Misa · Eyes 자동 탐색과 등록](docs/DISCOVERY.ko.md) · 동일 PC에서 선택적으로 사용하는 UDP 탐색
+
 [설치와 보안 서비스 선택 실행](docs/OPTIONAL-SERVICES.ko.md) · 기본 실행은 Core와 Kira Task Force 두 개다. Core의 **시스템 설정 → 보안 서비스**에서 Ryuzaki, Light, Mikami, Matsuda를 선택한다.
 
 [Ryuzaki · Light 모델 설정과 정기 보안 검토](docs/LLM-AND-REVIEWS.ko.md) — OpenAI, Gemini, Ollama 선택 지원. KST 06:00·18:00 공개 권고 및 등록 자산 검토.

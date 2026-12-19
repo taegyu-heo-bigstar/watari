@@ -1,0 +1,33 @@
+# Disposable CI fixtures using the same wire format, without camera or model access.
+services:
+  discovery-eyes:
+    image: watari-runtime:local
+    command:
+      - python
+      - -c
+      - |
+        import time
+        from watari_common.discovery import advertise
+        with advertise("eyes", "0.0.1", "1"):
+            time.sleep(150)
+    cap_drop: [ALL]
+    user: "10001:10001"
+    environment:
+      WATARI_DISCOVERY: "1"
+      DISCOVERY_ID: eyes-ci
+    labels:
+      watari.managed: "true"
+      watari.service_type: eyes
+      watari.service_id: eyes-ci
+    networks:
+      watari-media:
+        interface_name: wtmedia0
+  discovery-misa:
+    image: watari-runtime:local
+    command: ["python", "-V"]
+    labels:
+      watari.managed: "true"
+      watari.discovery: "1"
+      watari.service_type: misa
+      watari.service_id: misa-ci
+    networks: [watari-media]

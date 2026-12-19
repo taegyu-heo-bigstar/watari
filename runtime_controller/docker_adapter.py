@@ -26,6 +26,38 @@ class DockerRuntime:
                 "networks": sorted(x.get("NetworkID") for x in
                     (a.get("NetworkSettings", {}).get("Networks") or {}).values() if x.get("NetworkID"))}
 
+    def discovery_inventory(self):
+        network = self.client.networks.get("watari-media")
+        attrs = network.attrs
+        if (attrs.get("Name") != "watari-media" or attrs.get("Driver") != "bridge"
+                or attrs.get("Internal") is not True):
+            raise ValueError("private media network required")
+        entries = []
+        for did, endpoint in (attrs.get("Containers") or {}).items():
+            address = endpoint.get("IPv4Address", "").split("/")[0]
+            if not address or len(did) != 64:
+                continue
+            row = self.inspect(did)
+            if (row["id"] == did and row["managed"] and network.id in row["networks"]
+                    and row["status"] == "running" and row["restart_policy"] == "no"
+                    and row["service_id"] and row["service_type"] in ("ringo", "misa", "eyes")):
+                entries.append({"docker_id": did, "address": address,
+                                "service_id": row["service_id"], "service_type": row["service_type"]})
+        # A newly provisioned managed Misa cannot start until its first
+        # connection is configured. It has no IP and cannot answer UDP yet.
+        created = self.client.containers.list(all=True, filters={
+            "status": "created", "label": ["watari.managed=true", "watari.service_type=misa",
+                                           "watari.discovery=1"]})
+        for obj in created:
+            if "watari-media" not in obj.attrs["NetworkSettings"]["Networks"]:
+                continue
+            row = self.inspect(obj.id)
+            if (row["status"] == "created" and row["restart_policy"] == "no"
+                    and row["managed"] and row["service_type"] == "misa" and row["service_id"]):
+                entries.append({"docker_id": obj.id, "address": None,
+                                "service_id": row["service_id"], "service_type": "misa"})
+        return entries
+
     def image_metadata(self, docker_id):
         from .versions import LABEL_KEYS
         obj = self.client.containers.get(docker_id)
