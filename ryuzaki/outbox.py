@@ -10,6 +10,7 @@ class ReportOutbox:
             raise ValueError("invalid table")
         self.table=table
         self.light=light
+        self.routing=getattr(light,"routing",None)
         self.max_pending=max_pending
         self.lock=threading.Lock()
         self.db=DB(path,f"""CREATE TABLE IF NOT EXISTS {table}(
@@ -23,6 +24,7 @@ class ReportOutbox:
 
     def enqueue(self,event):
         payload=canonical(event)
+        local=self.routing and self.routing.local()
         if len(payload)>8192:
             raise HTTPException(422,"oversized report")
         with self.db.tx() as c:
@@ -32,9 +34,9 @@ class ReportOutbox:
                 if old[0]!=payload:
                     raise HTTPException(409,"report payload conflict")
                 return
-            if c.execute(f"SELECT count(*) FROM {self.table} WHERE delivered=0").fetchone()[0]>=self.max_pending:
+            if not local and c.execute(f"SELECT count(*) FROM {self.table} WHERE delivered=0").fetchone()[0]>=self.max_pending:
                 raise HTTPException(503,"report queue full; undelivered records retained")
-            c.execute(f"INSERT INTO {self.table}(event_id,payload,created_at) VALUES(?,?,?)",(event["event_id"],payload,now()))
+            c.execute(f"INSERT INTO {self.table}(event_id,payload,created_at,delivered) VALUES(?,?,?,?)",(event["event_id"],payload,now(),2 if local else 0))
 
     def pending(self):
         return self.db.one(f"SELECT count(*) AS n FROM {self.table} WHERE delivered=0")["n"]
@@ -42,11 +44,16 @@ class ReportOutbox:
     def flush(self):
         with self.lock:
             t=now()
+            deliver = not self.routing or self.routing.prepare(self.db, self.table, "created_at", t)
             with self.db.tx() as c:
-                # Only prune confirmed delivered records; old schema records retain an audit until migration timestamp.
+                # Preserve pending reports. Bound the local review history independently.
+                c.execute(f"""DELETE FROM {self.table} WHERE delivered=2 AND rowid NOT IN
+                          (SELECT rowid FROM {self.table} WHERE delivered=2 ORDER BY rowid DESC LIMIT 10000)""")
                 c.execute(f"UPDATE {self.table} SET delivered_at=? WHERE delivered=1 AND delivered_at IS NULL",(t,))
                 c.execute(f"DELETE FROM {self.table} WHERE delivered=1 AND delivered_at<?",(t-7*86400,))
                 c.execute(f"DELETE FROM {self.table} WHERE delivered=1 AND event_id NOT IN (SELECT event_id FROM {self.table} WHERE delivered=1 ORDER BY delivered_at DESC LIMIT 10000)")
+            if not deliver:
+                return {}
             results={}
             for p in self.db.all(f"SELECT * FROM {self.table} WHERE delivered=0 AND next_attempt_at<=? ORDER BY next_attempt_at,created_at LIMIT 50",(t,)):
                 try:

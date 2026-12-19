@@ -2,7 +2,7 @@
 
 **설계 결정** — Watari는 한 PC에서 여러 Ringo·Misa 인스턴스와 공유 Eyes를 관리한다. Ryuzaki는 조사와 보고, Light는 정책에 따른 자율집행 요청, Mikami는 관리자 확인 후 집행 요청, Matsuda는 Light의 과잉 집행 감독을 맡는다. 실제 Docker 작업은 Kira Task Force에 집중한다.
 
-**현재 배포 상태** — 기본 [Compose](../compose.yaml)는 네 서비스로 운영한다. [집행 분리 구성](GOVERNANCE.ko.md)을 적용하면 Mikami와 Matsuda가 추가된다. 자율 관측 이외의 자율 제한 조치는 목표 설계로 남아 있다. 제품 버전은 [VERSION](../VERSION)을 따른다.
+**현재 배포 상태** — [신규 설치](OPTIONAL-SERVICES.ko.md)는 Core와 Kira Task Force만 기동한다. Ryuzaki, Light, Mikami, Matsuda는 Core에서 선택한다. [기존 고정 구성](GOVERNANCE.ko.md)도 별도로 제공한다. 자율 관측 이외의 자율 제한 조치는 목표 설계로 남아 있다. 제품 버전은 [VERSION](../VERSION)을 따른다.
 
 ## 1. 실행 경계
 

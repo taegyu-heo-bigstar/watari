@@ -1,6 +1,6 @@
 # Ryuzaki — 서비스 설계 및 구현 현황
 
-> 이 문서의 승인 절차는 기본 구성 기준이다. [집행 분리 모드](../GOVERNANCE.ko.md)에서는 Mikami가 승인과 실행을 담당한다.
+> [선택 실행](../OPTIONAL-SERVICES.ko.md)에서 확인집행은 Mikami가 담당한다. 아래 직접 승인 절차는 기존 4개 구성에만 적용된다. [집행 분리 모드](../GOVERNANCE.ko.md)에서는 Mikami가 승인과 실행을 담당한다.
 
 [기능·요구사항·화면과 상세 설계](SPEC.md) · [전체 문서](../README.md)
 

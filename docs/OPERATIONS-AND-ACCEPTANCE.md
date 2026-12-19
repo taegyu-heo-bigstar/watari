@@ -1,5 +1,7 @@
 # Operational improvements and acceptance record (development, 0.0.1)
 
+> For the two-service default, use the [current migration and rollback procedure](OPTIONAL-SERVICES.ko.md). The earlier baseline and acceptance records below cover legacy deployments.
+
 Baseline: Ringo 5a1f046d18edd902d5a95c4fabbbbacc67b9a9d3; Misa bc11a5bb951a6a21f45aafe9e47d483055604055; Watari 3e4c5545df775c7736de881fdf2bce7f5f23d395. No production DB, host, release, or main branch changed. Local test results for this implementation: Watari 30 passed, 1 explicitly opt-in real Docker test skipped; Ringo 23 Python tests passed; Misa 20 Python tests passed. Not a full AT/UIT acceptance certification.
 
 | Work | Implementation / evidence | Outstanding gate |

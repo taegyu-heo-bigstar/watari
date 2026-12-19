@@ -2,13 +2,13 @@
 
 [모델 설정과 정기 보안 검토](LLM-AND-REVIEWS.ko.md) · 데이터 범위, 예산, 한국 시간 예약과 Light 검토함
 
-**현재 실행** — Core가 등록과 연결을 관리하고 Ryuzaki가 읽기 전용으로 조사한다. Light의 조치는 관리자가 승인하고 Kira Task Force가 집행한다. [구현 현황](IMPLEMENTATION.md) · [운영과 인수 시험](OPERATIONS-AND-ACCEPTANCE.md) · [버전](VERSIONING.md)
+**[현재 실행과 설치](OPTIONAL-SERVICES.ko.md)** — Core와 Kira Task Force가 기본 실행된다. 감시와 사건 분석, 확인집행과 자율 관측 감독은 선택할 수 있다. [구현 현황](IMPLEMENTATION.md) · [운영과 인수 시험](OPERATIONS-AND-ACCEPTANCE.md) · [버전](VERSIONING.md)
 
-**[선택 구성과 전환 안내](GOVERNANCE.ko.md)** — 기존 승인 경로를 Mikami에 배정하고 Light의 읽기 전용 자율 관측을 Matsuda가 감독한다. [정책 원칙](SINGLE-HOST.ko.md)과 실제 구현 범위를 구분한다.
+**[기존 Compose 구성과 감독 정책](GOVERNANCE.ko.md)** — 기존 승인 경로를 Mikami에 배정하고 Light의 읽기 전용 자율 관측을 Matsuda가 감독한다. [정책 원칙](SINGLE-HOST.ko.md)과 실제 구현 범위를 구분한다.
 
 ## 작업 계획
 
-[단일 설치와 보안 서비스 선택 실행](OPTIONAL-SERVICES-PLAN.ko.md) · 신규 설치 시 필수 두 서비스만 실행하는 목표, 역할별 기동 조건, 단계별 작업과 이전·인수 시험을 정리한 제안이다.
+[단일 설치와 보안 서비스 선택 실행](OPTIONAL-SERVICES-PLAN.ko.md) · 신규 설치 시 필수 두 서비스만 실행하는 목표, 역할별 기동 조건, 단계별 작업과 이전·인수 시험을 정리한 구현 계획과 검증 기준이다.
 
 ## 공통 명세
 

@@ -93,7 +93,7 @@ Light 내부 역할 토큰 세 개는 반드시 서로 달라야 한다. 나머�
 ## 5. 운용 확인 (읽기 전용)
 
 ```bash
-docker compose ps light
+docker compose -f compose.legacy.yaml ps light
 curl -fsS http://127.0.0.1:8101/health
 curl -fsS -H "Authorization: Bearer ${LIGHT_ADMIN_TOKEN}" \
   http://127.0.0.1:8101/cases

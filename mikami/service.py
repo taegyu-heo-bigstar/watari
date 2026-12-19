@@ -104,6 +104,13 @@ def create_app(path, light, runtime, tokens, signing_key):
                       (row["review_id"], row["revision"]))
         return load(row["review_id"])
 
+    @app.get("/internal/summary")
+    def summary(request: Request):
+        authorize(request, {"runtime": runtime.token}, ("runtime",))
+        return db.one("""SELECT count(*) FILTER(WHERE state='DISPATCHING') AS dispatching,
+                        count(*) FILTER(WHERE state='APPROVED') AS approved,
+                        count(*) FILTER(WHERE state='PENDING') AS pending FROM reviews""")
+
     @app.get("/health")
     def health():
         return {"status": "ok"}

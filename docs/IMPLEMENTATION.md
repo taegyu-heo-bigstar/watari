@@ -1,8 +1,8 @@
 # Watari v0.0.1 — implementation preview
 
-[LLM providers and scheduled reviews](LLM-AND-REVIEWS.ko.md) · Public KEV retrieval is enabled by default. Set `RYUZAKI_SCHEDULED_REVIEWS=0` to disable scheduled requests. Model use is opt-in.
+[LLM providers and scheduled reviews](LLM-AND-REVIEWS.ko.md) · Public KEV retrieval defaults to enabled while Ryuzaki runs. Set `RYUZAKI_SCHEDULED_REVIEWS=0` to disable scheduled requests. Model use is opt-in.
 
-[Governed deployment (한국어)](GOVERNANCE.ko.md) · The default deployment retains administrator approval in Light. The optional six-service overlay moves confirmation to Mikami and supervision of read-only observations to Matsuda.
+[Installation and migration](OPTIONAL-SERVICES.ko.md) · Only Core and Runtime start by default. Use /ui/services to enable monitoring, analysis, confirmation through Mikami and supervision through Matsuda. Direct Light approval applies only to [legacy four-service installations](GOVERNANCE.ko.md).
 
 This is an initial implementation, not production-ready or full Rev.3 conformance.
 
@@ -13,7 +13,7 @@ Limitations: Ryuzaki defaults to a heuristic planner. Ryuzaki and Light independ
 ## Run
 ```sh
 cp .env.example .env
-# Fill all tokens individually with independent random values >=32 chars.
+# Fill RUNTIME_CORE_TOKEN, CORE_ADMIN_TOKEN and MISA_INGEST_TOKEN with unique random values >=32 chars.
 mkdir -p managed-configs models
 docker compose up -d --build
 ```

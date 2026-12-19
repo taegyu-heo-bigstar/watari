@@ -69,10 +69,13 @@ class SecurityReviews:
     def __init__(self, path, runtime, light, provider=None, enabled=True, fetch=catalog, clock=now):
         self.db = DB(path, SCHEMA)
         self.runtime, self.light, self.provider = runtime, light, provider
+        self.routing = getattr(light,"routing",None)
         self.enabled, self.fetch, self.clock = enabled, fetch, clock
         self.lock = threading.Lock()
 
     def deliver(self):
+        if self.routing and not self.routing.prepare(self.db, "review_runs", "checked_at", self.clock()):
+            return
         for row in self.db.all("""SELECT review_id,summary FROM review_runs
                 WHERE status='OK' AND delivered=0 ORDER BY rowid LIMIT 10"""):
             try:
@@ -148,13 +151,14 @@ class SecurityReviews:
         summary = ReviewSummary(review_id=rid, checked_at=stamp, trigger=trigger, source="CISA_KEV",
                                 catalog_date=published[:10], entries=len(current), method=method,
                                 **facts, **assessment).model_dump()
+        local_only = self.routing and self.routing.local()
         previous_slot = prev.get("slot") or 0
         with self.db.tx() as c:
-            c.execute("INSERT INTO review_runs VALUES(?,?,?,'OK',?,?,?,0)",
-                      (rid, stamp, trigger, canonical(summary), canonical(changes), canonical(local)))
+            c.execute("INSERT INTO review_runs VALUES(?,?,?,'OK',?,?,?,?)",
+                      (rid, stamp, trigger, canonical(summary), canonical(changes), canonical(local), 2 if local_only else 0))
             c.execute("INSERT OR REPLACE INTO review_checkpoint VALUES(1,?,?,?,?)",
                       (max(previous_slot, due), published, canonical(current), identity))
-            c.execute("""DELETE FROM review_runs WHERE delivered=1 AND rowid NOT IN
+            c.execute("""DELETE FROM review_runs WHERE delivered IN (1,2) AND rowid NOT IN
                       (SELECT rowid FROM review_runs WHERE status='OK' ORDER BY rowid DESC LIMIT 180)""")
         self.deliver()
         return summary

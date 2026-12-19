@@ -1,5 +1,6 @@
 """Governed routing. Light holds neither the Mikami signing key nor Docker access."""
 import json
+import os
 
 from fastapi import HTTPException, Request
 
@@ -113,6 +114,8 @@ class Governance:
 
     def forward(self, aid):
         try:
+            if os.getenv("WATARI_OPTIONAL_SERVICES")=="1" and not self.runtime.call("GET","/system/peers")["mikami"]:
+                return {"state":"REVIEW_DISABLED", "action_id":aid}
             data = self.assignment(aid)
             return self.mikami.call("POST", "/reviews", {"action_id": aid, "case_id": data["case_id"],
                 "scope": data["scope"], "policy_version": data["policy_version"],

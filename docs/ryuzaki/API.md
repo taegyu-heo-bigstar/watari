@@ -71,7 +71,7 @@ Compose는 URL 기본값을 내부 서비스 DNS로 사용하며, 별도 환경�
 ## 4. 운용 확인
 
 ```bash
-docker compose ps ryuzaki
+docker compose -f compose.legacy.yaml ps ryuzaki
 curl -fsS http://127.0.0.1:8102/health
 # 등록된 대상의 조사 (토큰은 운영자 환경에 안전하게 설정)
 curl -fsS -X POST -H "Authorization: Bearer ${RYUZAKI_ADMIN_TOKEN}" \

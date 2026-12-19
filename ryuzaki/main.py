@@ -15,6 +15,10 @@ runtime=Client(os.getenv("RUNTIME_URL","http://kira-task-force:8000"),env_secret
 light_url=os.getenv("LIGHT_URL","http://light:8000")
 rule_light=Client(light_url,env_secret("LIGHT_RYUZAKI_RULE_TOKEN"))
 agent_light=Client(light_url,env_secret("LIGHT_RYUZAKI_TOKEN"))
+optional = os.getenv("WATARI_OPTIONAL_SERVICES") == "1"
+if optional:
+    from .delivery import Routing
+    rule_light.routing = agent_light.routing = Routing(runtime)
 db_path=os.getenv("DB_PATH","/data/ryuzaki.db")
 planner = configured("RYUZAKI", db_path)
 reviews = SecurityReviews(db_path, runtime, agent_light, planner,
@@ -40,6 +44,14 @@ def poll_agent():
 @asynccontextmanager
 async def lifespan(app):
     async def monitor(fn,delay):
+        if optional:
+            # Runtime authorizes workers only after the complete activation is verified.
+            while True:
+                try:
+                    await asyncio.to_thread(agent_light.routing.destination)
+                    break
+                except Exception:
+                    await asyncio.sleep(1)
         while True:
             try:
                 await asyncio.to_thread(fn)

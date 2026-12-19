@@ -1,5 +1,7 @@
 # Watari — Software Design Specification
 
+> [현행 기본 구성](OPTIONAL-SERVICES.ko.md) · Runtime의 Services가 변경을 직렬화하고 RoleDocker가 고정 명세와 설치 ID, 컨테이너 ID, 네트워크를 검증한다. 서비스 요청과 설정 세대는 Runtime DB에 저장한다. 아래 고정 배치와 직접 승인 흐름은 기존 구성에 해당한다.
+
 > [집행 권한 분리 모드](GOVERNANCE.ko.md)에서 제공하는 기능과 실행 절차를 확인한다. 아래 명세에는 목표 설계가 포함된다.
 
 | 항목 | 값 |

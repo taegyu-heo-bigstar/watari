@@ -91,6 +91,7 @@ class Runtime:
     def __init__(self, path, adapter, signing_key, config_root):
         self.db = DB(path, SCHEMA)
         self.adapter = adapter
+        self.services = None
         self.signing_key = signing_key
         self.root = Path(config_root).resolve()
         self.root.mkdir(parents=True, exist_ok=True)
@@ -351,13 +352,17 @@ class Runtime:
 
     def security(self, body, role="light"):
         claim = {k:v for k,v in body.items() if k != "signature"}
-        if not hmac.compare_digest(sign(claim,self.signing_key),body["signature"]):
+        if not self.signing_key or not hmac.compare_digest(sign(claim,self.signing_key),body["signature"]):
             raise HTTPException(403,"invalid approval")
         sid, cid = ident(body["target_id"]), ident(body["command_id"])
         ident(body["action_id"])
         fp = digest(claim)
         op = body["operation"]
         with self.lock:
+            if self.services:
+                if role != "mikami":
+                    raise HTTPException(403, "Mikami approval required")
+                self.services.require("mikami")
             old = self.existing(cid,fp,role)
             if old:
                 return old
@@ -434,12 +439,15 @@ def create_app(runtime, tokens, supervisor=None):
     governed = supervisor is not None
     if governed:
         from .authority import install
-        if not {"matsuda", "mikami"} <= tokens.keys() or len(set(tokens.values())) != len(tokens):
+        if (not runtime.services and not {"matsuda", "mikami"} <= tokens.keys()) or len(set(tokens.values())) != len(tokens):
             raise ValueError("distinct governance roles required")
         install(app, runtime, tokens, supervisor)
 
     def auth(req, roles):
-        return authorize(req,tokens,roles)
+        role = authorize(req,tokens,roles)
+        if runtime.services:
+            runtime.services.require(role)
+        return role
 
     def mutation(sid,cid,role,operation,fn):
         try:

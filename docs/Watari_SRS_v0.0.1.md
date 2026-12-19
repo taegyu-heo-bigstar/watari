@@ -1,5 +1,7 @@
 # Watari — Software Requirements Specification
 
+> [현행 기본 구성](OPTIONAL-SERVICES.ko.md) · 신규 설치는 Core와 Kira Task Force만 실행해야 한다. 네 스위치의 16가지 조합 중 선행 조건을 만족하는 6개만 적용해야 한다. Mikami 부재 시 확인집행을, Matsuda 부재 시 자율 관측을 거부해야 한다. 아래 고정 배치와 직접 승인 흐름은 기존 구성에 해당한다.
+
 > [집행 권한 분리 모드](GOVERNANCE.ko.md)에서 제공하는 기능과 실행 절차를 확인한다. 아래 명세에는 목표 설계가 포함된다.
 
 | 항목 | 값 |

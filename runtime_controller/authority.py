@@ -55,8 +55,12 @@ def install(app, runtime, tokens, supervisor):
 
     @app.get("/authorities/light")
     def status(request: Request, request_id: str | None = None):
-        authorize(request, tokens, ("matsuda", "light"))
+        role = authorize(request, tokens, ("matsuda", "light"))
+        if runtime.services:
+            runtime.services.require(role)
         state = authority()
+        if runtime.services and role == "light" and "matsuda" not in runtime.services.active:
+            state["state"] = "OFFLINE"
         state["observed_at"] = now()
         if request_id:
             state["transition"] = db.one(
@@ -73,6 +77,8 @@ def install(app, runtime, tokens, supervisor):
         payload = body.model_dump()
         fp = digest(payload)
         with runtime.lock, db.tx() as c:
+            if runtime.services:
+                runtime.services.require("matsuda")
             c.execute("BEGIN IMMEDIATE")
             old = c.execute("SELECT * FROM authority_history WHERE request_id=?", (rid,)).fetchone()
             if old:
@@ -106,6 +112,8 @@ def install(app, runtime, tokens, supervisor):
         fp = digest(payload)
 
         def check():
+            if runtime.services:
+                runtime.services.require("matsuda")
             if (authority() != {"state": "NORMAL", "epoch": body.epoch}
                     or not now() < body.expires_at <= now() + 60):
                 raise HTTPException(409, "observation not authorized")
@@ -115,6 +123,9 @@ def install(app, runtime, tokens, supervisor):
             return row
 
         with runtime.lock:
+            if runtime.services:
+                runtime.services.require("matsuda")
+                revision = runtime.services.config()["revision"]
             old = runtime.existing(cid, fp, "light")
             if old:
                 return old
@@ -124,6 +135,10 @@ def install(app, runtime, tokens, supervisor):
         if permit.get("fingerprint") != fp:
             raise HTTPException(503, "oversight unavailable")
         with runtime.lock:
+            if runtime.services:
+                runtime.services.require("matsuda")
+                if revision != runtime.services.config()["revision"]:
+                    raise HTTPException(409, "oversight changed during admission")
             old = runtime.existing(cid, fp, "light")
             if old:
                 return old

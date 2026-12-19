@@ -1,4 +1,4 @@
-# Combine with compose.yaml. Store each secret separately, outside Git.
+# Combine with compose.legacy.yaml. Store each secret separately, outside Git.
 services:
   kira-task-force:
     environment:

@@ -1,5 +1,7 @@
 # Ryuzaki와 Light의 모델 선택 및 정기 보안 검토
 
+> [선택 실행](OPTIONAL-SERVICES.ko.md)에서는 모델 설정을 역할별 data/optional/ryuzaki.json과 light.json에 문자열로 지정한다. 아래 .env 모델 설정은 기존 고정 구성용이다. Ryuzaki를 끄면 예약 호출이 멈춘다.
+
 Watari 0.0.1의 4개 서비스 구성과 [6개 서비스 구성](GOVERNANCE.ko.md)에서 동일하게 사용한다. 기존 영상 경로와 Docker 실행 권한은 유지한다.
 
 ## 실행 전 선택
@@ -32,7 +34,7 @@ LIGHT_LLM_RESERVE_USD=0.05
 
 Ollama 주소의 기본값은 `http://ollama:11434`다. DNS와 서버를 직접 준비한다. Ryuzaki 공급자 값이 비어 있고 이전 `RYUZAKI_LOCAL_LLM_URL`을 설정한 경우 기존 로컬 모델 설정을 사용한다. 다른 공급자로의 자동 전환은 없다. 잘못된 공급자명, 예산 설정 또는 필수 키 누락은 해당 서비스 시작 오류다.
 
-기본 모드는 `docker compose config --quiet`으로 검증하고 `docker compose up -d --build`로 시작한다. 분리 모드에서는 두 명령 모두 `docker compose -f compose.yaml -f compose.governance.yaml`을 사용한다. 설정 출력과 Docker 환경에는 비밀값이 포함될 수 있다.
+기존 구성은 `docker compose -f compose.legacy.yaml`에 필요시 `-f compose.governance.yaml`을 추가한다. 설정 출력과 Docker 환경에는 비밀값이 포함될 수 있다.
 
 ## 호출 범위와 비용
 

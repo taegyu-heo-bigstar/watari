@@ -4,7 +4,7 @@ from watari_common.llm import configured
 from watari_common.common import Client, env_secret
 
 governed = os.getenv("WATARI_GOVERNANCE") == "1"
-mikami = Client("http://mikami:8000", env_secret("MIKAMI_INTAKE_TOKEN")) if governed else None
+mikami = Client(os.getenv("MIKAMI_URL","http://mikami:8000"), env_secret("MIKAMI_INTAKE_TOKEN")) if governed else None
 extra = {"mikami": env_secret("LIGHT_ASSIGNMENT_TOKEN")} if governed else {}
 db_path = os.getenv("DB_PATH","/data/light.db")
 app=create_app(db_path,

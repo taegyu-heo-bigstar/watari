@@ -14,12 +14,16 @@ CREATE TABLE IF NOT EXISTS analysis_events(event_id TEXT PRIMARY KEY, camera_id 
 CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY, operation TEXT NOT NULL, result TEXT NOT NULL, at INTEGER NOT NULL);
 """
 
-def create_app(path,runtime,tokens,model_root="/models"):
+def create_app(path,runtime,tokens,model_root="/models", *, optional=False):
     app=FastAPI(title="Watari Core",version=VERSION)
     db=DB(path,SCHEMA)
     lock=threading.RLock()
     root=Path(model_root).resolve()
     ui=WebSessions(app,"core",tokens["admin"])
+    if optional:
+        from .services_ui import install
+        install(app, ui, runtime, tokens)
+
     def admin(req):
         return ui.admin(req)
 

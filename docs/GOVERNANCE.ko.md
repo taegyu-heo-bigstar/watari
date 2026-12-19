@@ -1,6 +1,6 @@
 # Watari 0.0.1 · 집행 권한 분리 운영 가이드
 
-기본 [Compose](../compose.yaml)는 기존 네 서비스를 유지한다. [추가 구성](../compose.governance.yaml)을 함께 사용하면 같은 PC에 Mikami와 Matsuda가 추가된다. 두 구성의 서비스 이름과 기존 DB 볼륨은 같다. 동시에 두 구성을 실행하지 않는다.
+신규 설치는 [두 서비스와 선택 실행](OPTIONAL-SERVICES.ko.md)을 따른다. 아래 [기존 Compose](../compose.legacy.yaml)는 네 서비스를 유지한다. [추가 구성](../compose.governance.yaml)을 함께 사용하면 같은 PC에 Mikami와 Matsuda가 추가된다. 두 구성의 서비스 이름과 기존 DB 볼륨은 같다. 동시에 두 구성을 실행하지 않는다.
 
 ## 적용과 이전
 
@@ -11,9 +11,9 @@
 
 ```sh
 mkdir -p managed-configs models
-docker compose -f compose.yaml -f compose.governance.yaml config --quiet
-docker compose -f compose.yaml -f compose.governance.yaml up -d --build
-docker compose -f compose.yaml -f compose.governance.yaml ps
+docker compose -f compose.legacy.yaml -f compose.governance.yaml config --quiet
+docker compose -f compose.legacy.yaml -f compose.governance.yaml up -d --build
+docker compose -f compose.legacy.yaml -f compose.governance.yaml ps
 ```
 
 종료 시에도 동일한 두 파일을 지정한다. 운영 데이터에는 볼륨 삭제 옵션을 사용하지 않는다. 분리 모드에서 기본 모드로 되돌리면 Light의 기존 직접 승인 경로가 복원되므로 미결 명령과 감독 상태 확인 및 별도 관리자 검토가 필요하다. 두 모드 사이의 DB 자동 역이관은 제공하지 않는다.

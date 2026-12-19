@@ -1,5 +1,7 @@
 # Watari — Sequence Diagrams
 
+> [현행 기본 구성](OPTIONAL-SERVICES.ko.md) · 관리자 확인 후 Runtime은 권한을 먼저 회수하고 종속 역할부터 멈춘다. 시작은 Ryuzaki → Light → Mikami·Matsuda 순이며 준비 확인 후 권한을 활성화한다. 아래 고정 배치와 직접 승인 흐름은 기존 구성에 해당한다.
+
 > [집행 권한 분리 모드](GOVERNANCE.ko.md)에서 제공하는 기능과 실행 절차를 확인한다. 아래 명세에는 목표 설계가 포함된다.
 
 | 항목 | 값 |

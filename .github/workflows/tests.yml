@@ -35,6 +35,7 @@ jobs:
           values.append("RYUZAKI_SCHEDULED_REVIEWS=0")
           Path(".env").write_text("\n".join(values)+"\n")
           PY
+          export COMPOSE_FILE=compose.legacy.yaml
           mkdir -p managed-configs models
           set -a
           source .env
@@ -51,15 +52,32 @@ jobs:
             docker compose exec -T "$service" python -c "import json; from watari_common.version import metadata; print(json.dumps(metadata('$role')))" > /tmp/watari-version.json
             python scripts/check-image-version.py /tmp/watari-version.json /tmp/watari-labels.json
           done
+          bash tests/transition_smoke.sh classic
       - name: Governed six-service Compose integration
         run: |
           set -a
           source .env
           set +a
-          docker compose down
-          export COMPOSE_FILE=compose.yaml:compose.governance.yaml
+          export COMPOSE_FILE=compose.legacy.yaml:compose.governance.yaml
           docker compose up -d --build
           WATARI_SMOKE_GOVERNED=1 python tests/compose_smoke.py
+          bash tests/transition_smoke.sh governed
+      - name: Minimal install, all six combinations and restart
+        run: |
+          export COMPOSE_PROJECT_NAME=watarioptional
+          grep -E '^(CORE_ADMIN_TOKEN|RUNTIME_CORE_TOKEN|MISA_INGEST_TOKEN|RYUZAKI_SCHEDULED_REVIEWS)=' .env > .env.minimal
+          mv .env.minimal .env
+          set -a
+          source .env
+          set +a
+          docker compose up -d --no-build
+          python tests/optional_smoke.py
       - name: Clean disposable Compose environment
         if: always()
-        run: docker compose -f compose.yaml -f compose.governance.yaml down -v || true
+        run: |
+          docker compose -p watarioptional down -v || true
+          for role in ryuzaki light mikami matsuda; do
+            docker rm "watarioptional-optional-$role" || true
+            docker volume rm "watarioptional_${role}-db" || true
+          done
+          # Hosted runners discard remaining legacy volumes on job exit.

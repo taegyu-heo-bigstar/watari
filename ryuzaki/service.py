@@ -80,6 +80,31 @@ class Investigator:
 
 def create_app(investigator,token,rules,reviews=None):
     app=FastAPI(title="Ryuzaki",version=VERSION)
+    @app.get("/internal/summary")
+    def summary(request: Request):
+        import json
+        authorize(request, {"runtime": investigator.runtime.token}, ("runtime",))
+        reports = []
+        pending = 0
+        saturated = False
+        for outbox, origin in ((rules.outbox, "rule"),(investigator.outbox, "agent")):
+            if not outbox:
+                continue
+            count = outbox.pending()
+            pending += count
+            saturated |= count >= outbox.max_pending
+            for row in outbox.db.all(f"SELECT * FROM {outbox.table} ORDER BY rowid DESC LIMIT 10"):
+                payload = json.loads(row["payload"])
+                reports.append({"origin":origin, "target":payload.get("target_id"),
+                                "severity":payload.get("severity"), "at":row["created_at"],
+                                "delivery":["pending","delivered","local"][row["delivered"]]})
+        recent = reviews.db.one("SELECT status,checked_at,summary FROM review_runs ORDER BY rowid DESC LIMIT 1") if reviews else None
+        if recent and recent["summary"]:
+            data = json.loads(recent.pop("summary"))
+            recent.update({k:data.get(k) for k in ("priority","focus","added","updated","removed")})
+        return {"reports":sorted(reports,key=lambda r:r["at"],reverse=True)[:10],
+                "pending":pending,"saturated":saturated,"review":recent,"scheduled":bool(reviews and reviews.enabled)}
+
     @app.get("/llm/usage")
     def usage(request: Request):
         authorize(request, {"admin": token}, ("admin",))

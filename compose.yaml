@@ -1,14 +1,17 @@
 name: watari
 services:
   kira-task-force:
+    image: &runtime_image watari-runtime:local
     build: .
     command: ["uvicorn","runtime_controller.main:app","--host","0.0.0.0","--port","8000","--workers","1"]
     environment:
       RUNTIME_CORE_TOKEN: ${RUNTIME_CORE_TOKEN:?required}
-      RUNTIME_LIGHT_TOKEN: ${RUNTIME_LIGHT_TOKEN:?required}
-      RUNTIME_RYUZAKI_TOKEN: ${RUNTIME_RYUZAKI_TOKEN:?required}
-      LIGHT_SIGNING_KEY: ${LIGHT_SIGNING_KEY:?required}
+      WATARI_OPTIONAL_SERVICES: "1"
+      RYUZAKI_SCHEDULED_REVIEWS: "${RYUZAKI_SCHEDULED_REVIEWS:-1}"
+      WATARI_UI_SECURE_COOKIE: "${WATARI_UI_SECURE_COOKIE:-false}"
+    stop_grace_period: 45s
     volumes:
+      - ./data/optional:/settings:ro
       - /var/run/docker.sock:/var/run/docker.sock
       - runtime-db:/data
       - ./managed-configs:/managed-configs
@@ -16,9 +19,13 @@ services:
     restart: "no"
     security_opt: [no-new-privileges:true]
   watari-core:
-    build: .
+    image: *runtime_image
+    pull_policy: never
+    depends_on: [kira-task-force]
     environment:
       RUNTIME_CORE_TOKEN: ${RUNTIME_CORE_TOKEN:?required}
+      WATARI_OPTIONAL_SERVICES: "1"
+      CORE_VIEWER_TOKEN: ${CORE_VIEWER_TOKEN:-}
       CORE_ADMIN_TOKEN: ${CORE_ADMIN_TOKEN:?required}
       WATARI_CORE_WEB_ADMINS: ${WATARI_CORE_WEB_ADMINS:-}
       WATARI_UI_SECURE_COOKIE: ${WATARI_UI_SECURE_COOKIE:-false}
@@ -31,63 +38,9 @@ services:
     restart: "no"
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
-  light:
-    build: .
-    command: ["uvicorn","light.main:app","--host","0.0.0.0","--port","8000","--workers","1"]
-    environment:
-      RUNTIME_LIGHT_TOKEN: ${RUNTIME_LIGHT_TOKEN:?required}
-      LIGHT_LLM_PROVIDER: "${LIGHT_LLM_PROVIDER:-}"
-      LIGHT_LLM_MODEL: "${LIGHT_LLM_MODEL:-}"
-      LIGHT_LLM_API_KEY: "${LIGHT_LLM_API_KEY:-}"
-      LIGHT_LLM_URL: "${LIGHT_LLM_URL:-}"
-      LIGHT_LLM_RESERVE_USD: "${LIGHT_LLM_RESERVE_USD:-0.05}"
-      LLM_DAILY_BUDGET_USD: "${LLM_DAILY_BUDGET_USD:-1.00}"
-      LLM_TIMEOUT_SECONDS: "${LLM_TIMEOUT_SECONDS:-30}"
-      LLM_MAX_DAILY_CALLS: "${LLM_MAX_DAILY_CALLS:-100}"
-      LIGHT_ADMIN_TOKEN: ${LIGHT_ADMIN_TOKEN:?required}
-      WATARI_LIGHT_WEB_ADMINS: ${WATARI_LIGHT_WEB_ADMINS:-}
-      WATARI_UI_SECURE_COOKIE: ${WATARI_UI_SECURE_COOKIE:-false}
-      LIGHT_RYUZAKI_TOKEN: ${LIGHT_RYUZAKI_TOKEN:?required}
-      LIGHT_RYUZAKI_RULE_TOKEN: ${LIGHT_RYUZAKI_RULE_TOKEN:?required}
-      LIGHT_SIGNING_KEY: ${LIGHT_SIGNING_KEY:?required}
-    volumes: [light-db:/data]
-    ports: ["127.0.0.1:8101:8000"]
-    networks: [management]
-    restart: "no"
-    cap_drop: [ALL]
-    security_opt: [no-new-privileges:true]
-  ryuzaki:
-    build: .
-    command: ["uvicorn","ryuzaki.main:app","--host","0.0.0.0","--port","8000","--workers","1"]
-    environment:
-      RUNTIME_RYUZAKI_TOKEN: ${RUNTIME_RYUZAKI_TOKEN:?required}
-      LIGHT_RYUZAKI_TOKEN: ${LIGHT_RYUZAKI_TOKEN:?required}
-      LIGHT_RYUZAKI_RULE_TOKEN: ${LIGHT_RYUZAKI_RULE_TOKEN:?required}
-      RYUZAKI_LLM_PROVIDER: "${RYUZAKI_LLM_PROVIDER:-}"
-      RYUZAKI_LLM_MODEL: "${RYUZAKI_LLM_MODEL:-}"
-      RYUZAKI_LLM_API_KEY: "${RYUZAKI_LLM_API_KEY:-}"
-      RYUZAKI_LLM_URL: "${RYUZAKI_LLM_URL:-}"
-      RYUZAKI_LLM_RESERVE_USD: "${RYUZAKI_LLM_RESERVE_USD:-0.05}"
-      LLM_DAILY_BUDGET_USD: "${LLM_DAILY_BUDGET_USD:-1.00}"
-      LLM_TIMEOUT_SECONDS: "${LLM_TIMEOUT_SECONDS:-30}"
-      LLM_MAX_DAILY_CALLS: "${LLM_MAX_DAILY_CALLS:-100}"
-      RYUZAKI_SCHEDULED_REVIEWS: "${RYUZAKI_SCHEDULED_REVIEWS:-1}"
-      RYUZAKI_ADMIN_TOKEN: ${RYUZAKI_ADMIN_TOKEN:?required}
-      RYUZAKI_MEMORY_LIMIT_BYTES: ${RYUZAKI_MEMORY_LIMIT_BYTES:-0}
-      RYUZAKI_CPU_LIMIT_PERCENT: ${RYUZAKI_CPU_LIMIT_PERCENT:-0}
-      RYUZAKI_LOCAL_LLM_URL: ${RYUZAKI_LOCAL_LLM_URL:-}
-      RYUZAKI_LOCAL_LLM_MODEL: ${RYUZAKI_LOCAL_LLM_MODEL:-}
-    volumes: [ryuzaki-db:/data]
-    ports: ["127.0.0.1:8102:8000"]
-    networks: [management]
-    restart: "no"
-    cap_drop: [ALL]
-    security_opt: [no-new-privileges:true]
 networks:
   management:
     driver: bridge
 volumes:
   runtime-db:
   core-db:
-  light-db:
-  ryuzaki-db:

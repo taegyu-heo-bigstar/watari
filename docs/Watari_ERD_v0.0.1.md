@@ -1,5 +1,7 @@
 # Watari — Entity Relationship Diagram
 
+> [현행 기본 구성](OPTIONAL-SERVICES.ko.md) · Runtime DB의 service_settings는 단일 설정 행에 세대, 대상, 복원 여부와 마지막 결과를 저장한다. service_requests는 요청 ID를 기본키로 요청자, 요청 지문과 결과를 기록한다. 아래 고정 배치와 직접 승인 흐름은 기존 구성에 해당한다.
+
 > [집행 권한 분리 모드](GOVERNANCE.ko.md)에서 제공하는 기능과 실행 절차를 확인한다. 아래 명세에는 목표 설계가 포함된다.
 
 | 항목 | 값 |

@@ -84,6 +84,8 @@ class WebSessions:
             authorize(request,{"admin":self.token},("admin",))
             return self.role+"-admin"
         s=self.lookup(request)
+        if s.get("viewer") and request.url.path != "/ui/logout":
+            raise HTTPException(403,"administrator required")
         if request.method not in ("GET","HEAD","OPTIONS"):
             if not hmac.compare_digest(request.headers.get("x-csrf-token","").encode(),s["csrf"].encode()):
                 raise HTTPException(403,"CSRF check failed")
@@ -123,7 +125,8 @@ class WebSessions:
             if count>=8 or len(self.attempts)>=512:
                 raise HTTPException(429,"too many login attempts")
             self.attempts[peer]=(start,count+1)
-            expected=self.users.get(user)
+            viewer=user=="viewer" and bool(getattr(self, "viewer_token", None))
+            expected=self.viewer_token if viewer else self.users.get(user)
             if expected is None or not hmac.compare_digest(password.encode(),expected.encode()):
                 raise HTTPException(403,"login denied")
             self.sessions={k:v for k,v in self.sessions.items() if v["expires"]>now}
@@ -131,9 +134,9 @@ class WebSessions:
                 raise HTTPException(503,"session capacity reached")
             self.attempts.pop(peer,None)
             session=secrets.token_urlsafe(32)
-            self.sessions[session]={"actor":(self.role+"-"+user if self.custom else self.role+"-admin"),
+            self.sessions[session]={"viewer":viewer,"actor":(self.role+"-"+user if self.custom else self.role+"-admin"),
                                     "csrf":secrets.token_urlsafe(32),"expires":now+1800}
-        response=RedirectResponse("/ui",status_code=303)
+        response=RedirectResponse("/ui/services" if viewer else "/ui",status_code=303)
         response.set_cookie(self.cookie,session,max_age=1800,httponly=True,samesite="strict",secure=self.secure,path="/")
         return response
 
@@ -150,6 +153,8 @@ class WebSessions:
             session=self.lookup(request)
         except HTTPException:
             return RedirectResponse("/ui/login",status_code=303)
+        if session.get("viewer"):
+            return RedirectResponse("/ui/services", status_code=303)
         if self.role in ("mikami", "matsuda"):
             from .review_ui import render
             return render(self, session)
@@ -162,8 +167,9 @@ class WebSessions:
         nonce=secrets.token_urlsafe(20)
         # JSON contains only static route definitions and a per-session CSRF nonce. Use textContent for all data.
         ops=json.dumps(operations).replace("<","\\u003c")
+        services = '<a href="/ui/services">시스템 설정 · 보안 서비스 →</a>' if getattr(self,"optional",False) else ""
         csrf=json.dumps(session["csrf"])
-        return self.response(f"""<header><div><h1>Watari / {html.escape(self.role.title())}</h1><small>{html.escape(session['actor'])} · local administration</small></div><button id="logout">Sign out</button></header>
+        return self.response(f"""<header><div><h1>Watari / {html.escape(self.role.title())}</h1><small>{html.escape(session['actor'])} · local administration</small></div>{services}<button id="logout">Sign out</button></header>
 <section class="panel"><h2>Operation and review</h2><div class="grid"><div><label>Operation<select id="op">{options}</select></label><label>Service / case / command ID<input id="target" placeholder="Exact registered ID"></label><button id="run">Run / refresh</button><small id="method"></small></div>
 <div><label>Request details<textarea id="payload" rows="7" spellcheck="false"></textarea></label><small>Mutation requests require confirmation. Security execution also requires a separate approved Light action.</small></div></div></section>
 <section class="panel"><h2>Result</h2><p id="status" aria-live="polite">Choose a read operation.</p><pre id="result"></pre></section>
